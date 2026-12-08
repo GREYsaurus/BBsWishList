@@ -8,7 +8,7 @@ local UI = ns.UI
 local W = UI.W
 local T = W.C
 
-local WIDTH, HEIGHT, SIDE = 800, 540, 180
+local WIDTH, HEIGHT, SIDE = 860, 540, 180
 local MAX_NAMES = 20
 local UP_ROWS = 14
 local SLOT_NAMES = {
@@ -375,7 +375,7 @@ local function buildUpgrades(d)
     local b, lb = numberBox(u, "Budget", 0, 0, 74,
         function() return Pr.MoneyExact(st.budget) end, function(n) st.budget = n end, Pr.ParseMoney)
     lb:ClearAllPoints(); lb:SetPoint("LEFT", a, "RIGHT", 10, 0)
-    a.hint:SetText("5g 20s"); b.hint:SetText("5g 20s")
+    a.hint:SetText("no limit"); b.hint:SetText("no limit")
     local c, lc = numberBox(u, "Min gain %", 0, 0, 40,
         function() return blank(st.minGain) end, function(n) st.minGain = n end)
     lc:ClearAllPoints(); lc:SetPoint("LEFT", b, "RIGHT", 10, 0)
@@ -387,7 +387,7 @@ local function buildUpgrades(d)
     lg:ClearAllPoints(); lg:SetPoint("LEFT", e, "RIGHT", 10, 0)
 
     -- Columns: slot | item | vs. worn | character | price | seen | source
-    local cols = { slot = 14, item = 96, gain = -278, char = -196, price = -128, seen = -62, source = -22 }
+    local cols = { slot = 14, item = 96, gain = -262, char = -190, price = -108, seen = -56, source = -22 }
     local function header(text, key, right)
         local h = W.FS(u, 10, T.dim)
         if right then
@@ -413,7 +413,7 @@ local function buildUpgrades(d)
         row.slot:SetPoint("LEFT", 4, 0)
         row.item = W.FS(row, 12, T.text)
         row.item:SetPoint("LEFT", 86, 0)
-        row.item:SetPoint("RIGHT", -360, 0)
+        row.item:SetPoint("RIGHT", -332, 0)
         local function right(key, color)
             local fs = W.FS(row, 12, color)
             fs:SetPoint("RIGHT", cols[key] + 10, 0)

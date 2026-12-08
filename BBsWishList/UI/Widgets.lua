@@ -10,7 +10,7 @@ W.FONT = "Fonts\\ARIALN.TTF"
 W.FONT_HEAD = "Fonts\\FRIZQT__.TTF"
 
 W.C = {
-    bg     = { 0.040, 0.035, 0.050, 0.94 },
+    bg     = { 0.040, 0.035, 0.050, 1 },
     border = { 1, 1, 1, 0.09 },
     bar    = { 1, 1, 1, 0.03 },
     field  = { 1, 1, 1, 0.05 },

@@ -15,7 +15,8 @@ ns.Finder = F
 
 F.MAX_AHEAD = 10        -- items up to this many levels above the character are scored ("for later")
 F.FRAME_MS = 8          -- time budget per frame
-F.MAX_PASSES = 5        -- how often items whose data hasn't loaded are retried
+F.MAX_PASSES = 5        -- items whose data hasn't loaded are retried at least this often
+F.MAX_TOTAL = 60        -- and then for as long as more of them keep arriving, up to this many passes
 
 local sources = {}
 local values = {}        -- values[scale][link] = number
@@ -167,7 +168,13 @@ function step()
         changed()
         return schedule(0)
     end
-    if #job.waiting > 0 and job.pass < F.MAX_PASSES then
+    -- The game sends item data a batch at a time: keep going while each pass loads more.
+    local left = #job.waiting
+    if left > 0 then
+        job.stalled = (job.left and left >= job.left) and (job.stalled or 0) + 1 or 0
+        job.left = left
+    end
+    if left > 0 and (job.pass < F.MAX_PASSES or (job.stalled < 2 and job.pass < F.MAX_TOTAL)) then
         job.queue, job.waiting, job.at, job.pass = job.waiting, {}, 1, job.pass + 1
         changed()
         return schedule(1)
@@ -223,7 +230,9 @@ function F.Status()
     if not job then return { state = "idle", text = "" } end
     if job.state == "running" then
         if job.phase == "gear" then return { state = "running", text = job.message or "Reading gear…" } end
-        return { state = "running", text = "Scoring " .. job.done .. " of " .. job.total .. " items…" }
+        local text = "Scoring " .. job.done .. " of " .. job.total .. " items…"
+        if (job.pass or 1) > 1 then text = text .. "  ·  waiting for the game to load " .. (job.left or 0) .. " more" end
+        return { state = "running", text = text }
     end
     if job.message then return { state = "done", text = job.message } end
     local parts = { #job.rows .. (#job.rows == 1 and " upgrade" or " upgrades") .. " from " .. job.total .. " priced items" }

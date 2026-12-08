@@ -574,6 +574,21 @@ local callsBefore = pawnCalls
 F.Start("Tessa Holt")
 eq(pawnCalls, callsBefore, "values are cached: a second search asks Pawn nothing")
 
+-- Items that load slowly are retried past the usual passes for as long as more keep arriving.
+uncached[106], uncached[104], uncached[110] = 3, 5, 7
+F.Start("Tessa Holt")
+found = {}
+for _, row in ipairs(F.Rows()) do found[row.id] = row end
+check(found[106] and found[104] and found[110], "slow items are scored while more keep loading")
+check(F.Status().text:find("hadn't loaded", 1, true) == nil, "nothing left unloaded")
+-- An item that never loads ends the search instead of holding it open.
+uncached[110] = 100000
+F.Start("Tessa Holt")
+eq(F.Status().state, "done", "a search with an item that never loads still finishes")
+check(F.Status().text:find("1 items hadn't loaded", 1, true) ~= nil, "the unloaded item is reported")
+check(uncached[110] > 100000 - 10, "and it is not retried forever")
+uncached[110] = 0
+
 -- Another scale gives other numbers, remembered per character.
 S.Entry("Tessa Holt").scale = "My tank"
 F.Start("Tessa Holt")
