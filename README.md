@@ -2,13 +2,11 @@
 
 A gear upgrade finder for **WoW Forever** (interface 16001), part of Grey's Addons. Type a character's name, yours or someone else's, and see which upgrades you can buy for them on the auction house.
 
-> **Status: in development.** The pieces below are being built in stages; this file is updated as each one lands.
-
 - **Shop for anyone.** Pick a saved character (or type a name) and every result is scored for *their* class, spec, level and current gear.
 - **Cheap Upgrades.** Best upgrade per slot and best value (gold per 1% gain), with budget and price filters, priced from your most recent Auctionator scan. It only tells you what to look for: it doesn't scan, bid or buy.
 - **One window.** Everything is in the `/bbwl` window. The addon adds nothing to item tooltips and no tab to the auction house.
-- **Pawn first.** Uses your Pawn scales (built-in and custom) to value items, with built-in stat weights as a fallback.
-- **Four ways to get someone's gear:** an import code from the companion website, inspecting them in game, addon sync (if they also run BB's Wish List), or a pasted `/simc` string.
+- **Scored with Pawn.** Uses your Pawn scales (the class starter scales and your own custom ones) to value items.
+- **Three ways to get someone's gear:** an import code from the companion website, inspecting them in game, or a pasted `/simc` string.
 
 ## Installation
 
@@ -16,7 +14,7 @@ A gear upgrade finder for **WoW Forever** (interface 16001), part of Grey's Addo
    The result should be `...\AddOns\BBsWishList\BBsWishList.toc`.
 2. Restart the game, or `/reload`. Enable **BB's Wish List** in the AddOns list.
 
-[Pawn](https://www.curseforge.com/wow/addons/pawn) is optional but recommended (it values the items). [Auctionator](https://www.curseforge.com/wow/addons/auctionator) is needed for Cheap Upgrades: prices come from its scans, so run an Auctionator scan at the auction house first.
+[Pawn](https://www.curseforge.com/wow/addons/pawn) is needed to find upgrades (it values the items). [Auctionator](https://www.curseforge.com/wow/addons/auctionator) is needed for Cheap Upgrades: prices come from its scans, so run an Auctionator scan at the auction house first.
 
 ## Usage
 
