@@ -1,4 +1,4 @@
-// Where the lookup Worker lives. Set after `npx wrangler deploy` prints its URL.
+// Where the lookup Worker lives (printed by `npx wrangler deploy`).
 window.BBWL_CONFIG = {
-  workerUrl: "",
+  workerUrl: "https://bbwl.jrusch784.workers.dev",
 };
