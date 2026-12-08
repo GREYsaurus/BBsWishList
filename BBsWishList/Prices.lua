@@ -89,6 +89,35 @@ function Pr.Money(copper)
     return c .. "c"
 end
 
+-- Every part that isn't zero: "12g 50s 3c". For boxes the amount is typed back into.
+function Pr.MoneyExact(copper)
+    copper = math.floor(copper or 0)
+    local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+    local parts = {}
+    if g > 0 then parts[#parts + 1] = g .. "g" end
+    if s > 0 then parts[#parts + 1] = s .. "s" end
+    if c > 0 then parts[#parts + 1] = c .. "c" end
+    return table.concat(parts, " ")
+end
+
+-- Typed money to copper: "5g 20s 10c", "50s", "75c", "1g50s". A bare number is gold ("2", "1.5").
+-- Empty text is 0; text that isn't money gives nil.
+local UNIT = { g = 10000, s = 100, c = 1 }
+function Pr.ParseMoney(text)
+    text = tostring(text or ""):lower():match("^%s*(.-)%s*$")
+    if text == "" then return 0 end
+    local plain = tonumber(text)
+    if plain then return plain >= 0 and math.floor(plain * 10000 + 0.5) or nil end
+    text = text:gsub("%s+", "")
+    local total, used = 0, 0
+    for number, unit in text:gmatch("(%d*%.?%d+)([gsc])") do
+        total = total + tonumber(number) * UNIT[unit]
+        used = used + #number + 1
+    end
+    if used ~= #text then return nil end
+    return math.floor(total + 0.5)
+end
+
 function Pr.AgeText(days)
     if not days then return "?" end
     if days == 0 then return "today" end

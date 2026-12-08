@@ -308,16 +308,18 @@ local function refreshUpgrades()
     end
 end
 
-local function numberBox(parent, label, x, y, width, get, apply)
+-- parse (optional) turns the typed text into a number; nil from it keeps the old value.
+local function numberBox(parent, label, x, y, width, get, apply, parse)
     local text = W.FS(parent, 11, T.muted)
     text:SetPoint("TOPLEFT", x, y - 5)
     text:SetText(label)
     local box = W.Input(parent, width, 20, "")
     box:SetPoint("LEFT", text, "RIGHT", 6, 0)
-    box:SetMaxLetters(7)
+    box:SetMaxLetters(parse and 16 or 7)
     local function commit(self)
-        local n = tonumber(self:GetText())
-        apply(n and n > 0 and n or 0)
+        local n
+        if parse then n = parse(self:GetText()) else n = tonumber(self:GetText()) or 0 end
+        if n then apply(n > 0 and n or 0) end
         self:SetText(get())
         offset = 0
         refreshUpgrades()
@@ -364,20 +366,22 @@ local function buildUpgrades(d)
 
     local function blank(v) return v > 0 and tostring(v) or "" end
     local y = -30
-    local a, la = numberBox(u, "Max price (g)", 14, y, 50,
-        function() return blank(st.maxPrice / 10000) end, function(n) st.maxPrice = math.floor(n * 10000) end)
-    local b, lb = numberBox(u, "Budget (g)", 0, 0, 50,
-        function() return blank(st.budget / 10000) end, function(n) st.budget = math.floor(n * 10000) end)
-    lb:ClearAllPoints(); lb:SetPoint("LEFT", a, "RIGHT", 14, 0)
-    local c, lc = numberBox(u, "Min gain (%)", 0, 0, 40,
+    -- Money boxes take gold, silver and copper ("5g 20s", "50s", "75c"); a bare number is gold.
+    local a, la = numberBox(u, "Max price", 14, y, 74,
+        function() return Pr.MoneyExact(st.maxPrice) end, function(n) st.maxPrice = n end, Pr.ParseMoney)
+    local b, lb = numberBox(u, "Budget", 0, 0, 74,
+        function() return Pr.MoneyExact(st.budget) end, function(n) st.budget = n end, Pr.ParseMoney)
+    lb:ClearAllPoints(); lb:SetPoint("LEFT", a, "RIGHT", 10, 0)
+    a.hint:SetText("5g 20s"); b.hint:SetText("5g 20s")
+    local c, lc = numberBox(u, "Min gain %", 0, 0, 40,
         function() return blank(st.minGain) end, function(n) st.minGain = n end)
-    lc:ClearAllPoints(); lc:SetPoint("LEFT", b, "RIGHT", 14, 0)
+    lc:ClearAllPoints(); lc:SetPoint("LEFT", b, "RIGHT", 10, 0)
     local e, le = numberBox(u, "Levels ahead", 0, 0, 34,
         function() return blank(st.levelsAhead) end, function(n) st.levelsAhead = math.min(F.MAX_AHEAD, math.floor(n)) end)
-    le:ClearAllPoints(); le:SetPoint("LEFT", c, "RIGHT", 14, 0)
-    local g, lg = numberBox(u, "Seen within (days)", 0, 0, 30,
+    le:ClearAllPoints(); le:SetPoint("LEFT", c, "RIGHT", 10, 0)
+    local g, lg = numberBox(u, "Seen (days)", 0, 0, 30,
         function() return blank(st.maxAgeDays) end, function(n) st.maxAgeDays = n > 0 and math.floor(n) or 3 end)
-    lg:ClearAllPoints(); lg:SetPoint("LEFT", e, "RIGHT", 14, 0)
+    lg:ClearAllPoints(); lg:SetPoint("LEFT", e, "RIGHT", 10, 0)
 
     -- Columns: slot | item | vs. worn | character | price | seen | source
     local cols = { slot = 14, item = 96, gain = -278, char = -196, price = -128, seen = -62, source = -22 }

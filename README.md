@@ -28,7 +28,7 @@ A gear upgrade finder for **WoW Forever** (interface 16001), part of Grey's Addo
 - For Cheap Upgrades, scan the auction house with Auctionator, then open `/bbwl`, pick a character and press **Find upgrades**.
   - **Scale** chooses the Pawn scale for that character (their class's starter scales and your own custom scales). It is remembered per character.
   - **Best per slot / Best value** switches between the biggest upgrade for each slot and every upgrade sorted by gold per 1% gain.
-  - **Max price**, **Budget**, **Min gain**, **Levels ahead** and **Seen within** filter the list. With a budget, the list is the set that fits it, and the total is shown at the bottom.
+  - **Max price**, **Budget**, **Min gain**, **Levels ahead** and **Seen** filter the list. Max price and Budget take gold, silver and copper: `5g 20s`, `50s`, `75c`; a bare number is gold. With a budget, the list is the set that fits it, and the total is shown at the bottom.
   - "VS. WORN" is the gain over the item it replaces; "CHARACTER" is the gain to all their gear together.
   - Shift-click a row to put the item's link in the chat box or the auction house search box.
 
