@@ -28,7 +28,7 @@ A gear upgrade finder for **WoW Forever** (interface 16001), part of Grey's Addo
 
 Addons can't make web requests, so the game can't look up another player's gear by itself. The companion website does it instead:
 
-1. Open the site (link added once it's deployed).
+1. Open **https://greysaurus.github.io/BBsWishList/**.
 2. Enter the character's first name, surname and region (US / EU).
 3. Press **Copy import code**.
 4. In game, type `/bbwl`, press **Import**, paste the code and confirm.

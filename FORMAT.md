@@ -55,10 +55,16 @@ Trailing zero fields are dropped: `16:12345`, `16:12345:0:1900`, `8:9999:845`.
 Record:
 
 ```
-Tessa Holt;us;1;42;2;5/31/5;1765200000;w;1:7719,5:10275:0:1891,16:12345,17:6622:0:1900;xxxx
+Tessa Holt;us;1;42;2;5/31/5;1765200000;w;1:7719,8:9999:845,16:12345:0:1900;11b2
 ```
 
-(`xxxx` stands for the checksum; a real example is added with the first working encoder.)
+Code:
+
+```
+BBWL1:VGVzc2EgSG9sdDt1czsxOzQyOzI7NS8zMS81OzE3NjUyMDAwMDA7dzsxOjc3MTksODo5OTk5Ojg0NSwxNjoxMjM0NTowOjE5MDA7MTFiMg
+```
+
+The reference encoder and decoder are in [docs/bbwl.js](docs/bbwl.js); this example is checked by `npm test` in `worker/`.
 
 ## Reader rules
 

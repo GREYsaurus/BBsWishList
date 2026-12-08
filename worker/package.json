@@ -1,0 +1,14 @@
+{
+  "name": "bbwl-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/",
+    "probe": "node tools/probe.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.1"
+  }
+}

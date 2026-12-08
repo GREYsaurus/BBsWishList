@@ -1,0 +1,79 @@
+/* Same look as the other Grey's Addons pages. */
+:root {
+  --bg: #eef1ec; --panel: #ffffff; --raised: #e2e8e3; --line: #c6d0c9;
+  --fg: #1b2824; --muted: #55675f; --accent: #a9552c; --gold: #8a6200;
+  --code-bg: #f6f7f3; --on-accent: #ffffff; --bad: #a3321f;
+  --q-poor: #6b6b6b; --q-common: #1b2824; --q-uncommon: #17803a; --q-rare: #0f5fb8; --q-epic: #7b2fc0; --q-legendary: #b8590a;
+  --display: "Alegreya", Georgia, "Times New Roman", serif;
+  --body: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b2824; --panel: #22312c; --raised: #293a34; --line: #3c4f48;
+    --fg: #e9e4d6; --muted: #9fb3a9; --accent: #e09a6e; --gold: #ffd14d;
+    --code-bg: #17221f; --on-accent: #1b2824; --bad: #f08a76;
+    --q-poor: #9d9d9d; --q-common: #e9e4d6; --q-uncommon: #4fd66b; --q-rare: #5aa8ff; --q-epic: #c58cff; --q-legendary: #ff9a3c;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.55 var(--body); }
+.wrap { max-width: 860px; margin: 0 auto; padding: 28px 18px 48px; }
+
+.eyebrow { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0 0 10px; font: 700 clamp(30px, 6vw, 44px)/1.1 var(--display); }
+h2 { margin: 0; font: 700 26px/1.2 var(--display); }
+h3 { margin: 26px 0 8px; font: 700 20px/1.2 var(--display); }
+.lede { margin: 0 0 22px; color: var(--muted); max-width: 60ch; }
+.muted { color: var(--muted); }
+.small { font-size: 15px; }
+a { color: var(--accent); }
+code { font: 14px var(--mono); background: var(--code-bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; margin-bottom: 18px; }
+
+.fields { display: grid; grid-template-columns: 1fr 1fr 96px auto; gap: 12px; align-items: end; }
+label span, .codebox > label { display: block; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+input, select, textarea {
+  width: 100%; font: inherit; color: var(--fg); background: var(--code-bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; min-height: 44px;
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible, .btn:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hint { margin: 12px 0 0; font-size: 15px; color: var(--muted); }
+
+.btn {
+  font: 700 16px var(--body); color: var(--accent); background: transparent;
+  border: 1px solid var(--line); border-radius: 6px; padding: 9px 16px; min-height: 44px; cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn[disabled] { opacity: .6; cursor: default; }
+
+.note { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px; padding: 12px 14px; margin: 0 0 18px; }
+.note.error { border-left-color: var(--bad); }
+
+.who p { margin: 2px 0 0; }
+.codebox { margin-top: 18px; }
+textarea { font: 14px/1.45 var(--mono); resize: vertical; word-break: break-all; }
+.row { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+
+.gear { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.gear li { display: grid; grid-template-columns: 110px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.gear .slot { color: var(--muted); font-size: 15px; }
+.gear a { text-decoration: none; font-weight: 500; overflow-wrap: anywhere; }
+.gear a:hover { text-decoration: underline; }
+.gear .extra { color: var(--muted); font-size: 14px; }
+.q-poor { color: var(--q-poor); } .q-common { color: var(--q-common); } .q-uncommon { color: var(--q-uncommon); }
+.q-rare { color: var(--q-rare); } .q-epic { color: var(--q-epic); } .q-legendary { color: var(--q-legendary); }
+
+footer { margin-top: 30px; font-size: 15px; }
+footer p { margin: 0 0 6px; }
+
+@media (max-width: 640px) {
+  .fields { grid-template-columns: 1fr 1fr; }
+  .fields .region, .fields .btn { grid-column: span 1; }
+  .gear li { grid-template-columns: 86px 1fr; }
+}

@@ -4,8 +4,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BB's Wish List: import codes</title>
+<meta name="description" content="Look up a WoW Forever character and get an import code for the BB's Wish List addon.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Alegreya:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<p>BB's Wish List character lookup: coming soon.</p>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Grey's Addons · WoW Forever</p>
+    <h1>BB's Wish List</h1>
+    <p class="lede">Look up a character on the armory and get an import code. Paste it into the addon to see which upgrades you can buy for them.</p>
+  </header>
+
+  <form id="lookup" class="panel" autocomplete="off">
+    <div class="fields">
+      <label>
+        <span>First name</span>
+        <input id="first" name="first" type="text" required maxlength="24" autocapitalize="words" spellcheck="false" placeholder="Tessa">
+      </label>
+      <label>
+        <span>Surname</span>
+        <input id="last" name="last" type="text" required maxlength="24" autocapitalize="words" spellcheck="false" placeholder="Holt">
+      </label>
+      <label class="region">
+        <span>Region</span>
+        <select id="region" name="region">
+          <option value="us">US</option>
+          <option value="eu">EU</option>
+        </select>
+      </label>
+      <button id="go" class="btn primary" type="submit">Look up</button>
+    </div>
+    <p class="hint">Forever characters have no realm: enter both names. The armory lists characters from level 10 and updates when they log out.</p>
+  </form>
+
+  <p id="status" class="note" role="status" aria-live="polite" hidden></p>
+
+  <section id="result" class="panel" hidden>
+    <div class="who">
+      <div>
+        <h2 id="charName"></h2>
+        <p id="charLine" class="muted"></p>
+        <p id="charAge" class="muted small"></p>
+      </div>
+    </div>
+
+    <div class="codebox">
+      <label for="code">Import code</label>
+      <textarea id="code" readonly rows="3" spellcheck="false"></textarea>
+      <div class="row">
+        <button id="copy" class="btn primary" type="button">Copy import code</button>
+        <span id="copied" class="muted small" aria-live="polite"></span>
+      </div>
+      <p class="hint">In game: type <code>/bbwl</code>, press <b>Import</b>, paste the code.</p>
+    </div>
+
+    <h3>Equipped gear</h3>
+    <ul id="gear" class="gear"></ul>
+  </section>
+
+  <footer>
+    <p>
+      <a href="https://github.com/GREYsaurus/BBsWishList">BB's Wish List on GitHub</a> ·
+      <a href="https://github.com/GREYsaurus/BBsWishList/blob/main/FORMAT.md">Import code format</a> ·
+      <a href="https://discord.gg/2e2tkJx5k5">Grey's Addons Discord</a>
+    </p>
+    <p class="small muted">Character data comes from Blizzard's armory. Not affiliated with Blizzard Entertainment.</p>
+  </footer>
+</div>
+<script src="config.js"></script>
+<script src="bbwl.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
