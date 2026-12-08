@@ -20,7 +20,8 @@ A gear upgrade finder for **WoW Forever** (interface 16001), part of Grey's Addo
 
 ## Usage
 
-- `/bbwl` opens the window. Type a character's name, or pick a saved one.
+- `/bbwl` or the minimap button opens the window. Type a character's name, or pick a saved one.
+- Right-click the minimap button for the paste box, drag it to move it, `/bbwl minimap` hides or shows it.
 - `/bbwl <name>` opens it on that character.
 - `/bbwl import` opens the paste box. It takes an import code or `/simc` text.
 - `/bbwl export` makes an import code from your own character, to send to someone else.

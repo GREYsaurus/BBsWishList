@@ -22,3 +22,4 @@ Prices.lua
 Finder.lua
 UI\Widgets.lua
 UI\Window.lua
+UI\Minimap.lua

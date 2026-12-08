@@ -34,6 +34,9 @@ local function newWidget()
         if key == "CreateTexture" or key == "CreateFontString" then return function() return newWidget() end end
         if key == "GetFrameLevel" or key == "GetHeight" or key == "GetWidth" or key == "GetVerticalScroll" then return function() return 10 end end
         if key == "HasFocus" then return function() return false end end
+        if key == "SetPoint" then return function(self, ...) self.point = { ... } end end
+        if key == "GetCenter" then return function() return 100, 100 end end
+        if key == "GetEffectiveScale" then return function() return 1 end end
         if key == "GetPoint" then return function() return "CENTER", nil, "CENTER", 0, 0 end end
         if key == "RegisterEvent" then return function(self, event) self.events = self.events or {}; self.events[event] = true end end
         -- Methods are PascalCase; lower-case keys are plain fields the addon sets itself.
@@ -52,6 +55,9 @@ function CreateFrame(_, name)
 end
 
 UIParent = newWidget()
+Minimap = newWidget()
+local cursorX, cursorY = 100, 200
+function GetCursorPosition() return cursorX, cursorY end
 GameTooltip = newWidget()
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) printed[#printed + 1] = msg end }
 UISpecialFrames = {}
@@ -353,6 +359,47 @@ S.Delete("Sabrine Grey")
 eq(S.Get("Sabrine Grey"), nil, "delete removes the snapshot")
 eq(BBsWishListDB.settings.shoppingFor, nil, "delete clears the selection")
 fire("GET_ITEM_INFO_RECEIVED", 1, true)
+
+-- Minimap button ------------------------------------------------------------------------
+
+local function near(a, b) return math.abs(a - b) < 0.001 end
+local ox, oy = UI.MinimapOffset(0, 80, false)
+check(near(ox, 80) and near(oy, 0), "minimap offset at 0 degrees")
+ox, oy = UI.MinimapOffset(45, 80, false)
+check(near(ox, 56.5685) and near(oy, 56.5685), "minimap offset on a round minimap")
+ox, oy = UI.MinimapOffset(45, 80, true)
+check(near(ox, 80) and near(oy, 80), "minimap offset on a square minimap goes to the corner")
+
+eq(BBsWishListMinimapButton, nil, "no minimap button before login")
+fire("PLAYER_LOGIN")
+local mini = BBsWishListMinimapButton
+check(mini ~= nil and mini:IsShown(), "minimap button created at login")
+eq(mini.point[2], Minimap, "button is anchored to the minimap")
+BBsWishListFrame:Hide()
+mini.scripts.OnClick(mini, "LeftButton")
+check(BBsWishListFrame:IsShown(), "left click opens the window")
+mini.scripts.OnClick(mini, "LeftButton")
+check(not BBsWishListFrame:IsShown(), "left click again closes it")
+mini.scripts.OnClick(mini, "RightButton")
+check(BBsWishListFrame:IsShown(), "right click opens the import box")
+mini.scripts.OnEnter(mini)
+mini.scripts.OnLeave(mini)
+-- Drag to straight above the minimap's centre (100, 100): 90 degrees.
+mini.scripts.OnDragStart(mini)
+mini.scripts.OnUpdate(mini)
+mini.scripts.OnDragStop(mini)
+eq(BBsWishListDB.settings.minimap.angle, 90, "dragging stores the angle")
+eq(mini.scripts.OnUpdate, nil, "dragging stops following the cursor")
+check(near(mini.point[4], 0) and mini.point[5] > 0, "button moved to the top of the minimap")
+cursorX, cursorY = 0, 100
+mini.scripts.OnDragStart(mini)
+mini.scripts.OnUpdate(mini)
+mini.scripts.OnDragStop(mini)
+eq(BBsWishListDB.settings.minimap.angle, 180, "angle is kept within 0 to 360")
+slash("minimap")
+check(not mini:IsShown() and BBsWishListDB.settings.minimap.hide == true, "/bbwl minimap hides the button")
+slash("minimap")
+check(mini:IsShown() and BBsWishListDB.settings.minimap.hide == false, "/bbwl minimap shows it again")
 
 -- Scoring rules ------------------------------------------------------------------------
 

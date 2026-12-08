@@ -103,6 +103,7 @@ local HELP = {
     "/bbwl <name>: open the window on a saved character",
     "/bbwl import: paste an import code or /simc text",
     "/bbwl export: an import code for the character you are playing",
+    "/bbwl minimap: show or hide the minimap button",
     "/bbwl version",
 }
 
@@ -119,6 +120,9 @@ SlashCmdList.BBSWISHLIST = function(msg)
         ns.UI.ShowImport()
     elseif lower == "export" then
         ns.UI.ShowExport()
+    elseif lower == "minimap" then
+        local shown = ns.UI.ToggleMinimapButton()
+        ns.Print(shown and "minimap button shown." or "minimap button hidden. /bbwl minimap brings it back.")
     else
         ns.UI.Open(cmd .. (rest ~= "" and (" " .. rest) or ""))
     end
