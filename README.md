@@ -10,7 +10,7 @@ A gear upgrade finder for **WoW Forever** (interface 16001), part of Grey's Addo
 
 ## Installation
 
-1. Copy the `BBsWishList` folder into `World of Warcraft\_forever_\Interface\AddOns\`.
+1. Download the zip from the [latest release](https://github.com/GREYsaurus/BBsWishList/releases/latest) and unzip it. Copy the `BBsWishList` folder into `World of Warcraft\_forever_\Interface\AddOns\`.
    The result should be `...\AddOns\BBsWishList\BBsWishList.toc`.
 2. Restart the game, or `/reload`. Enable **BB's Wish List** in the AddOns list.
 

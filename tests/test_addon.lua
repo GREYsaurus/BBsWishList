@@ -84,7 +84,7 @@ local equipped = {
 }
 function GetInventoryItemLink(_, slot) return equipped[slot] end
 
-C_AddOns = { GetAddOnMetadata = function() return "0.1.0" end }
+C_AddOns = { GetAddOnMetadata = function() return "1.0.0" end }
 -- A small item database: id -> { name, minLevel, equipLoc, itemClass, subclass, value }
 local ITEMS = {
     [3850] = { "Jade Serpentblade", 30, "INVTYPE_WEAPON", 2, 7, 40 },
