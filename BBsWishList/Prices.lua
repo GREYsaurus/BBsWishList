@@ -1,0 +1,96 @@
+-- BB's Wish List: auction prices from Auctionator's scans. This addon never touches the
+-- auction house itself; it reads what Auctionator last saw.
+--
+-- Auctionator's public API answers "what does item X cost" but can't list the items it has
+-- seen, so the list is read from its in-memory price table (Auctionator.Database.db):
+--   db[key] = { m = last lowest buyout (copper), h = { [day] = price }, ... }
+--   key = "<itemID>", or "gr:<itemID>:<suffix index>" for random-suffix gear on Forever
+-- This is not an official interface. If it changes, Available() turns false and the window
+-- says so.
+local _, ns = ...
+
+local Pr = {}
+ns.Prices = Pr
+
+local function database()
+    local db = type(Auctionator) == "table" and type(Auctionator.Database) == "table" and Auctionator.Database.db
+    return type(db) == "table" and db or nil
+end
+
+function Pr.Installed()
+    return type(Auctionator) == "table"
+end
+
+function Pr.Available()
+    return database() ~= nil
+end
+
+local function today()
+    local zero = Auctionator.Constants and Auctionator.Constants.SCAN_DAY_0
+    if type(zero) ~= "number" then return nil end
+    return math.floor((time() - zero) / 86400)
+end
+
+-- Suffix index (Auctionator's own numbering) -> the bonus ID that makes the item link.
+local bonusByIndex
+local function suffixBonus(index)
+    if not bonusByIndex then
+        bonusByIndex = {}
+        local map = Auctionator.Utilities and Auctionator.Utilities.SuffixBonusIDs
+        if type(map) == "table" then
+            for bonus, i in pairs(map) do
+                if not bonusByIndex[i] or bonus < bonusByIndex[i] then bonusByIndex[i] = bonus end
+            end
+        end
+    end
+    return bonusByIndex[index]
+end
+
+-- Calls fn(itemID, suffix, price, ageDays) for every item Auctionator has a price for.
+-- suffix is 0 or the suffix's bonus ID; ageDays is nil when the age is unknown.
+-- Returns the number of entries visited.
+function Pr.Each(fn)
+    local db = database()
+    if not db then return 0 end
+    local now = today()
+    local count = 0
+    for key, data in pairs(db) do
+        if type(key) == "string" and type(data) == "table" and type(data.m) == "number" and data.m > 0 then
+            local id, suffix = tonumber(key), 0
+            if not id then
+                local sid, index = key:match("^gr:(%d+):(%d+)$")
+                id = tonumber(sid)
+                suffix = id and suffixBonus(tonumber(index))
+            end
+            if id and suffix then
+                local age
+                if now and type(data.h) == "table" then
+                    local newest
+                    for day in pairs(data.h) do
+                        local d = tonumber(day)
+                        if d and (not newest or d > newest) then newest = d end
+                    end
+                    if newest then age = math.max(0, now - newest) end
+                end
+                count = count + 1
+                fn(id, suffix, data.m, age)
+            end
+        end
+    end
+    return count
+end
+
+-- "12g 50s", "85s", "40c"
+function Pr.Money(copper)
+    copper = math.floor(copper or 0)
+    local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+    if g > 0 then return s > 0 and (g .. "g " .. s .. "s") or (g .. "g") end
+    if s > 0 then return c > 0 and (s .. "s " .. c .. "c") or (s .. "s") end
+    return c .. "c"
+end
+
+function Pr.AgeText(days)
+    if not days then return "?" end
+    if days == 0 then return "today" end
+    return days .. "d"
+end

@@ -59,10 +59,15 @@ ns.SCHEMA = 1
 
 local DEFAULTS = {
     schema = 1,
-    characters = {},   -- ["First Surname"] = { snapshot = {...}, scale = "...", bought = {...} }
+    characters = {},   -- ["First Surname"] = { snapshot = {...}, scale = "..." }
     settings = {
         shoppingFor = nil,          -- character the window opens on
         levelsAhead = 0,            -- include items up to N levels above the character
+        maxAgeDays = 3,             -- ignore auction prices last seen longer ago than this
+        sort = "slot",              -- "slot" (best per slot) or "value" (cheapest per 1%)
+        maxPrice = 0,               -- copper per item, 0 = no limit
+        budget = 0,                 -- copper for the whole set, 0 = no limit
+        minGain = 0,                -- percent vs. the replaced item, 0 = any
         sync = "friends",           -- "friends" (friends and guild), "all", "none"
         minimap = { angle = 215, hide = false },
     },

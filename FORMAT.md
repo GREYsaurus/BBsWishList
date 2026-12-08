@@ -41,7 +41,7 @@ slot:item[:suffix[:enchant]]
 
 - `slot`: inventory slot ID: 1 Head, 2 Neck, 3 Shoulder, 5 Chest, 6 Waist, 7 Legs, 8 Feet, 9 Wrist, 10 Hands, 11 Finger 1, 12 Finger 2, 13 Trinket 1, 14 Trinket 2, 15 Back, 16 Main Hand, 17 Off Hand, 18 Ranged. Shirt (4) and tabard (19) are not included.
 - `item`: item ID.
-- `suffix`: random suffix ID ("of the Eagle" …); may be negative. `0` or omitted = none.
+- `suffix`: random suffix ("of the Eagle" …). `0` or omitted = none. A value of 10000 or more is the suffix's bonus ID, which is how the Forever client carries suffixes on an item link; a smaller or negative value is a classic random suffix ID.
 - `enchant`: permanent enchant ID. `0` or omitted = none.
 
 Trailing zero fields are dropped: `16:12345`, `16:12345:0:1900`, `8:9999:845`.

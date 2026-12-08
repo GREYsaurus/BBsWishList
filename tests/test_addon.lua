@@ -79,10 +79,107 @@ local equipped = {
 function GetInventoryItemLink(_, slot) return equipped[slot] end
 
 C_AddOns = { GetAddOnMetadata = function() return "0.1.0" end }
+-- A small item database: id -> { name, minLevel, equipLoc, itemClass, subclass, value }
+local ITEMS = {
+    [3850] = { "Jade Serpentblade", 30, "INVTYPE_WEAPON", 2, 7, 40 },
+    [16886] = { "Outlaw Sabre", 28, "INVTYPE_WEAPON", 2, 7, 30 },
+    [7915] = { "Barbaric Iron Helm", 30, "INVTYPE_HEAD", 4, 3, 20 },
+    [6414] = { "Seal of Sylvanas", 20, "INVTYPE_FINGER", 4, 0, 10 },
+    [17694] = { "Band of the Fist", 25, "INVTYPE_FINGER", 4, 0, 6 },
+    -- on the auction house
+    [100] = { "Better Sword", 31, "INVTYPE_WEAPON", 2, 7, 45 },
+    [101] = { "Huge Two-Hander", 30, "INVTYPE_2HWEAPON", 2, 1, 90 },
+    [102] = { "Weak Two-Hander", 30, "INVTYPE_2HWEAPON", 2, 1, 60 },
+    [103] = { "Plate Helm", 40, "INVTYPE_HEAD", 4, 4, 50 },
+    [104] = { "Mail Helm", 33, "INVTYPE_HEAD", 4, 3, 26 },
+    [105] = { "Wand", 20, "INVTYPE_RANGEDRIGHT", 2, 19, 99 },
+    [106] = { "Fine Ring", 30, "INVTYPE_FINGER", 4, 0, 9 },
+    [107] = { "Chest", 30, "INVTYPE_CHEST", 4, 3, 30 },
+    [108] = { "Old Price Legs", 30, "INVTYPE_LEGS", 4, 3, 30 },
+    [109] = { "Level 60 Legs", 60, "INVTYPE_LEGS", 4, 3, 300 },
+    [110] = { "Uncached Cloak", 20, "INVTYPE_CLOAK", 4, 1, 12 },
+    [111] = { "Linen Cloth", 0, "", 7, 5, 0 },
+}
+local uncached = { [110] = 2 }   -- answers nil this many times first
+local function itemId(link) return tonumber(tostring(link):match("item:(%d+)")) or tonumber(link) end
+local function bonusOf(link) return tonumber(tostring(link):match("item:%d+::::::::::::1:(%d+)")) end
+
 C_Item = {
-    GetItemInfo = function(link) return "Item " .. tostring(link), link, 2 end,
+    GetItemInfo = function(link)
+        local id = itemId(link)
+        local it = ITEMS[id]
+        if not it then return "Item " .. tostring(link), link, 2, 1, 0 end
+        if (uncached[id] or 0) > 0 then
+            uncached[id] = uncached[id] - 1
+            return nil
+        end
+        local name = it[1] .. (bonusOf(link) == 12722 and " of the Bear" or "")
+        return name, "|Hitem:" .. id .. "|h[" .. name .. "]|h", 2, 30, it[2], "t", "st", 1, it[3], 1, 1, it[4], it[5], 2
+    end,
+    GetItemInfoInstant = function(id)
+        local it = ITEMS[itemId(id)]
+        if not it then return id end
+        return id, "t", "st", it[3], 1, it[4], it[5]
+    end,
     GetItemQualityColor = function() return 0.1, 1, 0 end,
     RequestLoadItemDataByID = function() end,
+}
+function debugprofilestop() return 0 end
+
+-- Pawn: two warrior starter scales and one custom scale.
+PawnCommon = { Scales = {
+    ['"Classic":WARRIOR1'] = { ClassID = 1 }, ['"Classic":WARRIOR2'] = { ClassID = 1 },
+    ['"Classic":MAGE1'] = { ClassID = 8 }, ["My tank"] = {},
+} }
+local pawnCalls = 0
+function PawnIsReady() return true end
+function PawnGetAllScalesEx()
+    return {
+        { Name = "My tank", LocalizedName = "My tank", IsProvider = false },
+        { Name = '"Classic":MAGE1', LocalizedName = "Mage: Arcane", IsProvider = true },
+        { Name = '"Classic":WARRIOR1', LocalizedName = "Warrior: Arms", IsProvider = true },
+        { Name = '"Classic":WARRIOR2', LocalizedName = "Warrior: Fury", IsProvider = true },
+    }
+end
+function PawnDoesScaleExist(name) return PawnCommon.Scales[name] ~= nil end
+function PawnGetScaleLocalizedName(name) return name == '"Classic":WARRIOR2' and "Warrior: Fury" or name end
+function PawnGetProviderScaleName(provider, scale) return '"' .. provider .. '":' .. scale end
+function PawnGetItemData(link)
+    local it = ITEMS[itemId(link)]
+    if not it then return nil end
+    return { Link = link, base = it[6], bear = bonusOf(link) == 12722 }
+end
+function PawnGetSingleValueFromItem(item, scale)
+    pawnCalls = pawnCalls + 1
+    local v = item.base + (item.bear and 15 or 0)
+    if scale == "My tank" then v = v / 2 end
+    return v + 5, v   -- enchanted, unenchanted
+end
+
+-- Auctionator: prices in copper; day numbers count from SCAN_DAY_0.
+local DAY0 = 1577836800
+local TODAY = tostring(math.floor((now - DAY0) / 86400))
+local OLD = tostring(math.floor((now - DAY0) / 86400) - 9)
+Auctionator = {
+    Constants = { SCAN_DAY_0 = DAY0 },
+    Utilities = { SuffixBonusIDs = { [12722] = 7, [12718] = 5 } },
+    Database = { db = {
+        ["100"] = { m = 50000, h = { [TODAY] = 50000 } },
+        ["101"] = { m = 200000, h = { [TODAY] = 200000 } },
+        ["102"] = { m = 1000, h = { [TODAY] = 1000 } },
+        ["103"] = { m = 30000, h = { [TODAY] = 30000 } },
+        ["104"] = { m = 8000, h = { [TODAY] = 8000 } },
+        ["105"] = { m = 100, h = { [TODAY] = 100 } },
+        ["106"] = { m = 4000, h = { [TODAY] = 4000 } },
+        ["gr:107:7"] = { m = 12000, h = { [TODAY] = 12000 } },
+        ["gr:107:99"] = { m = 1, h = { [TODAY] = 1 } },
+        ["108"] = { m = 500, h = { [OLD] = 500 } },
+        ["109"] = { m = 500, h = { [TODAY] = 500 } },
+        ["110"] = { m = 700, h = { [TODAY] = 700 } },
+        ["111"] = { m = 20, h = { [TODAY] = 20 } },
+        ["p:55"] = { m = 5, h = {} },
+        version = 2,
+    } },
 }
 C_Timer = { After = function(_, fn) fn() end }
 C_ClassTalents = { GetActiveConfigID = function() return 77 end }
@@ -256,6 +353,173 @@ S.Delete("Sabrine Grey")
 eq(S.Get("Sabrine Grey"), nil, "delete removes the snapshot")
 eq(BBsWishListDB.settings.shoppingFor, nil, "delete clears the selection")
 fire("GET_ITEM_INFO_RECEIVED", 1, true)
+
+-- Scoring rules ------------------------------------------------------------------------
+
+local Sc, P, Pr, F = ns.Scoring, ns.Pawn, ns.Prices, ns.Finder
+
+check(Sc.Usable(1, 31, 4, 3, "INVTYPE_HEAD"), "warrior wears mail")
+check(not Sc.Usable(1, 31, 4, 4, "INVTYPE_HEAD"), "no plate before 40")
+check(Sc.Usable(1, 40, 4, 4, "INVTYPE_HEAD"), "plate at 40")
+check(not Sc.Usable(1, 31, 2, 19, "INVTYPE_RANGEDRIGHT"), "warriors can't use wands")
+check(Sc.Usable(8, 31, 4, 1, "INVTYPE_CLOAK") and Sc.Usable(1, 31, 4, 1, "INVTYPE_CLOAK"), "cloaks for everyone")
+check(not Sc.Usable(8, 31, 4, 2, "INVTYPE_CHEST"), "mages can't wear leather")
+check(Sc.Usable(3, 39, 4, 2, "INVTYPE_CHEST") and not Sc.Usable(3, 39, 4, 3, "INVTYPE_CHEST") and Sc.Usable(3, 40, 4, 3, "INVTYPE_CHEST"), "hunter mail at 40")
+check(Sc.Usable(1, 31, 4, 6, "INVTYPE_SHIELD") and not Sc.Usable(4, 31, 4, 6, "INVTYPE_SHIELD"), "shields")
+check(not Sc.Usable(1, 19, 2, 7, "INVTYPE_WEAPONOFFHAND") and Sc.Usable(1, 20, 2, 7, "INVTYPE_WEAPONOFFHAND"), "off-hand weapons need dual wield")
+check(not Sc.Usable(7, 60, 2, 0, "INVTYPE_WEAPONOFFHAND"), "shamans can't dual wield on Forever")
+check(not Sc.Usable(1, 31, 7, 5, ""), "trade goods aren't gear")
+
+local function near(a, b, what) check(math.abs(a - b) < 1e-9, (what or "") .. " (got " .. tostring(a) .. ", expected " .. tostring(b) .. ")") end
+
+-- Dual-wielding warrior: main hand 40, off hand 30, helm 20, rings 10 and 6. Total 106.
+local dw = Sc.Context(1, 31, {
+    [16] = { id = 1, value = 40, equipLoc = "INVTYPE_WEAPON" },
+    [17] = { id = 2, value = 30, equipLoc = "INVTYPE_WEAPON" },
+    [1] = { id = 3, value = 20, equipLoc = "INVTYPE_HEAD" },
+    [11] = { id = 4, value = 10, equipLoc = "INVTYPE_FINGER" },
+    [12] = { id = 5, value = 6, equipLoc = "INVTYPE_FINGER" },
+})
+eq(dw.total, 106, "context total")
+local r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_WEAPON", value = 45 })
+eq(r.slot, 17, "one-hander replaces the weaker hand"); near(r.gain, 0.5, "gain vs off hand"); near(r.char, 15 / 106, "whole-character gain")
+eq(Sc.GainText(r), "+50%", "gain text"); eq(Sc.CharText(r), "+14%", "character text")
+eq(Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_WEAPON", value = 30 }), nil, "equal value is not an upgrade")
+eq(Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_WEAPON", value = 30.1 }), nil, "under 0.5% is not an upgrade")
+r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_WEAPONMAINHAND", value = 45 })
+eq(r.slot, 16, "main-hand-only weapon goes in the main hand"); near(r.gain, 0.125, "gain vs main hand")
+r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_2HWEAPON", value = 90 })
+eq(r.slot, 16, "two-hander slot"); check(r.pair, "two-hander replaces the pair"); near(r.gain, 20 / 70, "two-hander vs main hand + off hand")
+eq(Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_2HWEAPON", value = 60 }), nil, "two-hander weaker than the pair")
+r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_FINGER", value = 9 })
+eq(r.slot, 12, "ring replaces the weaker ring"); near(r.gain, 0.5, "ring gain")
+eq(Sc.Compare(dw, { id = 4, equipLoc = "INVTYPE_FINGER", value = 10 }), nil, "an item already worn is skipped")
+r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_CHEST", value = 30 })
+eq(r.kind, "empty", "empty slot"); eq(r.gain, nil, "no percentage for an empty slot"); eq(Sc.GainText(r), "empty slot", "empty slot text")
+r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_HEAD", value = 70 })
+eq(r.kind, "big", "near-useless item"); eq(Sc.GainText(r), "big upgrade", "big upgrade text")
+r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_TRINKET", value = 4 })
+eq(r.slot, 13, "first empty trinket slot"); eq(r.kind, "empty", "empty trinket")
+eq(Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_TRINKET", value = 0 }), nil, "worthless item")
+r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_SHIELD", value = 33 })
+eq(r.slot, 17, "shield goes in the off hand"); near(r.gain, 0.1, "shield vs off-hand weapon")
+
+-- Two-hand warrior.
+local th = Sc.Context(1, 31, { [16] = { id = 1, value = 80, equipLoc = "INVTYPE_2HWEAPON" } })
+eq(Sc.Compare(th, { id = 9, equipLoc = "INVTYPE_WEAPON", value = 79 }), nil, "one-hander alone can't replace a two-hander")
+eq(Sc.Compare(th, { id = 9, equipLoc = "INVTYPE_SHIELD", value = 500 }), nil, "shield with a two-hander")
+r = Sc.Compare(th, { id = 9, equipLoc = "INVTYPE_2HWEAPON", value = 100 })
+near(r.gain, 0.25, "two-hander vs two-hander"); check(not r.pair, "no pair")
+
+-- One-hand + shield, class that can't dual wield (paladin).
+local sh = Sc.Context(2, 31, {
+    [16] = { id = 1, value = 40, equipLoc = "INVTYPE_WEAPON" },
+    [17] = { id = 2, value = 10, equipLoc = "INVTYPE_SHIELD" },
+})
+r = Sc.Compare(sh, { id = 9, equipLoc = "INVTYPE_WEAPON", value = 44 })
+eq(r.slot, 16, "no dual wield: one-hander only in the main hand"); near(r.gain, 0.1, "vs main hand")
+r = Sc.Compare(sh, { id = 9, equipLoc = "INVTYPE_2HWEAPON", value = 60 })
+near(r.gain, 0.2, "two-hander vs one-hand + shield")
+
+-- Views and filters.
+local rows = {
+    { slot = 1, kind = "upgrade", gain = 0.30, char = 0.06, delta = 6, price = 8000, minLevel = 33 },
+    { slot = 1, kind = "upgrade", gain = 1.50, char = 0.28, delta = 30, price = 30000, minLevel = 31 },
+    { slot = 16, kind = "upgrade", gain = 0.05, char = 0.02, delta = 2, price = 100, minLevel = 30 },
+    { slot = 5, kind = "empty", char = 0.10, delta = 10, price = 900000, minLevel = 30 },
+}
+local v, total = Sc.View(rows, "slot", { level = 31, levelsAhead = 0 })
+eq(#v, 3, "best per slot: one row per slot, items above the level left out")
+eq(v[1].price, 30000, "biggest gain first"); eq(total, 30000 + 100 + 900000, "total cost")
+v = Sc.View(rows, "slot", { level = 31, levelsAhead = 5 })
+eq(#v, 3, "levels ahead keeps one row per slot")
+v = Sc.View(rows, "value", { level = 31, levelsAhead = 5 })
+eq(#v, 4, "best value lists everything"); eq(v[1].price, 100, "cheapest per 1% first")
+v = Sc.View(rows, "value", { level = 31, levelsAhead = 5, maxPrice = 10000 })
+eq(#v, 2, "max price filter")
+v = Sc.View(rows, "value", { level = 31, levelsAhead = 5, minGain = 0.2 })
+eq(#v, 3, "min gain filter keeps empty slots")
+v, total = Sc.View(rows, "slot", { level = 31, levelsAhead = 5, budget = 31000 })
+eq(#v, 2, "budget picks what fits"); eq(total, 30100, "budget total")
+
+-- Pawn adapter ---------------------------------------------------------------------------
+
+check(P.Ready(), "Pawn ready")
+eq(P.Suggest(1, 2), '"Classic":WARRIOR2', "Fury warrior scale suggested")
+eq(P.Suggest(1, 0), '"Classic":WARRIOR1', "no spec: first scale of the class")
+eq(P.Suggest(5, 1), nil, "no scale for the class")
+eq(#P.Scales(), 4, "all scales listed")
+eq(P.Value("item:100", '"Classic":WARRIOR2'), 45, "unenchanted value is used")
+eq(P.Value("item:424242", '"Classic":WARRIOR2'), nil, "unreadable item gives nil")
+
+-- Prices -----------------------------------------------------------------------------------
+
+check(Pr.Available(), "Auctionator data available")
+local seenItems, bear = 0, nil
+Pr.Each(function(id, suffix, price, age)
+    seenItems = seenItems + 1
+    if id == 107 then bear = { suffix = suffix, price = price, age = age } end
+end)
+eq(seenItems, 12, "every priced item visited; unknown suffix and pets skipped")
+eq(bear.suffix, 12722, "suffix index mapped to its bonus ID"); eq(bear.age, 0, "seen today")
+eq(Pr.Money(123456), "12g 34s", "money"); eq(Pr.Money(50000), "5g", "gold only"); eq(Pr.Money(85), "85c", "copper")
+eq(S.Link({ id = 107, suffix = 12722 }), "item:107::::::::::::1:12722", "bonus-ID suffix link")
+eq(S.Link({ id = 107, suffix = 845 }), "item:107:0:0:0:0:0:845", "classic suffix link")
+eq(select(2, S.ParseItemLink("|Hitem:107::::::::31:::1:1:12722|h[x]|h")), 12722, "suffix read from a bonus-ID link")
+
+-- Finder: Tessa Holt, dual-wield Fury warrior -------------------------------------------------
+
+S.Save(live, true)
+local events = 0
+ns.Listen("FINDER_CHANGED", function() events = events + 1 end)
+F.Start("tessa holt")
+local st = F.Status()
+eq(st.state, "done", "search finished: " .. st.text)
+eq(F.Scale(), '"Classic":WARRIOR2', "Fury scale used")
+check(events > 0, "progress events fired")
+local found = {}
+for _, row in ipairs(F.Rows()) do found[row.id] = row end
+check(found[100] and found[100].slot == 17, "better sword replaces the off hand")
+near(found[100].gain, 0.5, "sword gain")
+check(found[101] and found[101].pair, "big two-hander beats the pair")
+eq(found[102], nil, "weak two-hander is not an upgrade")
+eq(found[103], nil, "plate helm not usable at 31")
+check(found[104] and found[104].later and found[104].minLevel == 33, "mail helm is 'for later'")
+eq(found[105], nil, "wand not usable by a warrior")
+check(found[106] and found[106].slot == 12, "ring vs the weaker ring")
+check(found[107] and found[107].name == "Chest of the Bear" and found[107].kind == "empty", "suffix item scored with its suffix")
+eq(found[108], nil, "price older than the limit is ignored")
+eq(found[109], nil, "items far above the level are skipped")
+check(found[110] ~= nil, "item that loads late is retried")
+eq(found[111], nil, "non-gear ignored")
+
+local callsBefore = pawnCalls
+F.Start("Tessa Holt")
+eq(pawnCalls, callsBefore, "values are cached: a second search asks Pawn nothing")
+
+-- Another scale gives other numbers, remembered per character.
+S.Entry("Tessa Holt").scale = "My tank"
+F.Start("Tessa Holt")
+eq(F.Scale(), "My tank", "the character's chosen scale is used")
+check(pawnCalls > callsBefore, "a new scale is valued separately")
+
+F.Start("Nobody Saved")
+eq(F.Status().text, "No gear saved for this character yet.", "unknown character")
+
+local savedDb = Auctionator.Database
+Auctionator.Database = nil
+F.Start("Tessa Holt")
+check(F.Status().text:find("can't be read", 1, true) ~= nil, "unreadable Auctionator data is reported")
+Auctionator.Database = savedDb
+
+-- The window with results.
+S.Entry("Tessa Holt").scale = nil
+slash("tessa holt")
+F.Start("Tessa Holt")
+BBsWishListDB.settings.sort = "value"
+ns.Fire("FINDER_CHANGED")
+BBsWishListDB.settings.sort = "slot"
+ns.Fire("SNAPSHOT_CHANGED")
 
 print(string.format("%d checks, %d failed", checks, failures))
 return failures

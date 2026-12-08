@@ -1,13 +1,16 @@
--- BB's Wish List: the main window. Type a name or pick a saved character on the left;
--- the right side shows their saved gear, with Import / Export / Refresh.
+-- BB's Wish List: the main window. Type a name or pick a saved character on the left.
+-- The right side shows their cheap upgrades (from Auctionator's scans) or their saved gear,
+-- with Import / Export / Refresh.
 local _, ns = ...
 local C, Code, S = ns.C, ns.Code, ns.Snapshots
+local Sc, P, Pr, F = ns.Scoring, ns.Pawn, ns.Prices, ns.Finder
 local UI = ns.UI
 local W = UI.W
 local T = W.C
 
-local WIDTH, HEIGHT, SIDE = 640, 470, 180
-local MAX_NAMES = 16
+local WIDTH, HEIGHT, SIDE = 800, 540, 180
+local MAX_NAMES = 20
+local UP_ROWS = 14
 local SLOT_NAMES = {
     [1] = "Head", [2] = "Neck", [3] = "Shoulder", [5] = "Chest", [6] = "Waist", [7] = "Legs", [8] = "Feet",
     [9] = "Wrist", [10] = "Hands", [11] = "Finger", [12] = "Finger", [13] = "Trinket", [14] = "Trinket",
@@ -15,10 +18,9 @@ local SLOT_NAMES = {
 }
 
 local frame, selected
-
-local function itemString(it)
-    return "item:" .. it.id .. ":" .. (it.enchant or 0) .. ":0:0:0:0:" .. (it.suffix or 0)
-end
+local view = "upgrades"   -- or "gear"
+local shown = {}          -- the upgrade rows currently listed
+local offset = 0
 
 local function classColor(classId)
     local class = Code.CLASSES[classId]
@@ -27,13 +29,32 @@ local function classColor(classId)
     return T.text
 end
 
+local function qualityColor(quality)
+    if C_Item and C_Item.GetItemQualityColor then
+        local r, g, b = C_Item.GetItemQualityColor(quality or 1)
+        if r then return r, g, b end
+    end
+    return 1, 1, 1
+end
+
+local function showItemTooltip(self)
+    if not self.link then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetHyperlink(self.link)
+    GameTooltip:Show()
+end
+
+local function hideTooltip()
+    GameTooltip:Hide()
+end
+
 -- Paste / copy panel ---------------------------------------------------------------
 
 local function buildPanel(parent)
     local p = CreateFrame("Frame", nil, parent)
     p:SetPoint("TOPLEFT", SIDE + 1, -29)
     p:SetPoint("BOTTOMRIGHT", -1, 1)
-    p:SetFrameLevel(parent:GetFrameLevel() + 10)
+    p:SetFrameLevel(parent:GetFrameLevel() + 20)
     p:EnableMouse(true)
     W.Fill(p, { T.bg[1], T.bg[2], T.bg[3], 1 })
     p:Hide()
@@ -154,6 +175,329 @@ function UI.ShowExport()
     p.box:HighlightText()
 end
 
+-- Scale menu -------------------------------------------------------------------------
+
+local menu
+
+local function showScaleMenu(anchor)
+    local entry, key = S.Entry(selected)
+    if not entry or not entry.snapshot then return end
+    if not menu then
+        menu = CreateFrame("Frame", nil, frame)
+        menu:SetFrameStrata("DIALOG")
+        menu:EnableMouse(true)
+        W.Fill(menu, { 0.07, 0.065, 0.085, 0.98 })
+        W.Border(menu, { T.accent[1], T.accent[2], T.accent[3], 0.5 })
+        menu.items = {}
+    end
+    if menu:IsShown() and menu.owner == key then
+        menu:Hide()
+        return
+    end
+    -- Scales made for this class, then your own custom scales.
+    local list, current = {}, P.ScaleFor(entry)
+    for _, s in ipairs(P.Scales()) do
+        if s.class == entry.snapshot.class and s.provider then list[#list + 1] = s end
+    end
+    for _, s in ipairs(P.Scales()) do
+        if not s.provider then list[#list + 1] = s end
+    end
+    for i = 1, math.max(#list, #menu.items) do
+        local b = menu.items[i]
+        if not b and list[i] then
+            b = CreateFrame("Button", nil, menu)
+            b:SetHeight(20)
+            b:SetPoint("TOPLEFT", 1, -1 - (i - 1) * 20)
+            b:SetPoint("RIGHT", -1, 0)
+            W.Fill(b, T.hover, "HIGHLIGHT")
+            b.label = W.FS(b, 12, T.text)
+            b.label:SetPoint("LEFT", 8, 0)
+            b.label:SetPoint("RIGHT", -8, 0)
+            b:SetScript("OnClick", function(self)
+                menu:Hide()
+                local e = S.Entry(menu.owner)
+                if e then
+                    e.scale = self.scale
+                    F.Start(menu.owner)
+                end
+            end)
+            menu.items[i] = b
+        end
+        if b then
+            local s = list[i]
+            b:SetShown(s ~= nil)
+            if s then
+                b.scale = s.name
+                b.label:SetText((s.provider and "" or "Custom: ") .. s.label)
+                local c = s.name == current and T.accent or T.text
+                b.label:SetTextColor(c[1], c[2], c[3])
+            end
+        end
+    end
+    if #list == 0 then return end
+    menu.owner = key
+    menu:ClearAllPoints()
+    menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+    menu:SetSize(anchor:GetWidth(), #list * 20 + 2)
+    menu:Show()
+end
+
+-- Upgrades view ----------------------------------------------------------------------
+
+local function filters(snapshot)
+    local st = ns.db.settings
+    return {
+        maxPrice = st.maxPrice > 0 and st.maxPrice or nil,
+        budget = st.budget > 0 and st.budget or nil,
+        minGain = st.minGain > 0 and st.minGain / 100 or nil,
+        level = snapshot.level,
+        levelsAhead = st.levelsAhead,
+    }
+end
+
+local function refreshUpgrades()
+    local u = frame.detail.up
+    local entry, key = S.Entry(selected)
+    local snapshot = entry and entry.snapshot
+    for i = 1, UP_ROWS do u.rows[i]:Hide() end
+    u.total:SetText("")
+    if not snapshot then
+        u.scale.label:SetText("No scale")
+        u.status:SetText("")
+        return
+    end
+
+    local scale = P.ScaleFor(entry)
+    u.scale.label:SetText(scale and ("Pawn: " .. P.Label(scale)) or (P.Ready() and "Pick a scale" or "Pawn isn't loaded"))
+    u.sort.label:SetText(ns.db.settings.sort == "value" and "Best value" or "Best per slot")
+
+    local status = F.Status()
+    if F.Key() ~= key then
+        shown = {}
+        u.status:SetText("Press Find upgrades to search Auctionator's prices for " .. key .. ".")
+        return
+    end
+
+    local total
+    shown, total = Sc.View(F.Rows(), ns.db.settings.sort, filters(snapshot))
+    offset = math.max(0, math.min(offset, #shown - UP_ROWS))
+    for i = 1, UP_ROWS do
+        local r = shown[i + offset]
+        local row = u.rows[i]
+        if r then
+            row.link = r.link
+            row.slot:SetText(SLOT_NAMES[r.slot] .. (r.pair and " (2H)" or ""))
+            row.item:SetText(r.name .. (r.later and (W.Hex(T.muted) .. "  for later, level " .. r.minLevel .. "|r") or ""))
+            row.item:SetTextColor(qualityColor(r.quality))
+            row.gain:SetText(Sc.GainText(r))
+            row.char:SetText(Sc.CharText(r))
+            row.price:SetText(Pr.Money(r.price))
+            row.seen:SetText(Pr.AgeText(r.age))
+            row.source:SetText(r.source == "ah" and "AH" or (r.sourceLabel or ""))
+            row:Show()
+        end
+    end
+
+    local text = status.text
+    if status.state == "done" and #F.Rows() > 0 then
+        text = #shown .. " shown  ·  " .. text
+    end
+    u.status:SetText(text)
+    if total > 0 then
+        u.total:SetText("Total " .. W.Hex(T.text) .. Pr.Money(total) .. "|r")
+    end
+end
+
+local function numberBox(parent, label, x, y, width, get, apply)
+    local text = W.FS(parent, 11, T.muted)
+    text:SetPoint("TOPLEFT", x, y - 5)
+    text:SetText(label)
+    local box = W.Input(parent, width, 20, "")
+    box:SetPoint("LEFT", text, "RIGHT", 6, 0)
+    box:SetMaxLetters(7)
+    local function commit(self)
+        local n = tonumber(self:GetText())
+        apply(n and n > 0 and n or 0)
+        self:SetText(get())
+        offset = 0
+        refreshUpgrades()
+    end
+    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    box:HookScript("OnEditFocusLost", commit)
+    box.Reload = function(self) self:SetText(get()) end
+    box:Reload()
+    return box, text
+end
+
+local function buildUpgrades(d)
+    local u = CreateFrame("Frame", nil, d)
+    u:SetPoint("TOPLEFT", 0, -134)
+    u:SetPoint("BOTTOMRIGHT")
+    local st = ns.db.settings
+
+    local scaleText = W.FS(u, 11, T.muted)
+    scaleText:SetPoint("TOPLEFT", 14, -5)
+    scaleText:SetText("Scale")
+    u.scale = W.Button(u, "", 250, 20)
+    u.scale:SetPoint("LEFT", scaleText, "RIGHT", 6, 0)
+    u.scale.tip = "The Pawn scale used to value items for this character. Remembered per character."
+    u.scale:SetScript("OnClick", function(self) showScaleMenu(self) end)
+
+    u.sort = W.Button(u, "", 110, 20)
+    u.sort:SetPoint("LEFT", u.scale, "RIGHT", 10, 0)
+    u.sort.tip = "Best per slot: the biggest upgrade for each slot. Best value: every upgrade, cheapest per 1% gain first."
+    u.sort:SetScript("OnClick", function()
+        st.sort = st.sort == "value" and "slot" or "value"
+        offset = 0
+        refreshUpgrades()
+    end)
+
+    u.find = W.Button(u, "Find upgrades", 110, 20)
+    u.find:SetPoint("TOPRIGHT", -14, 0)
+    u.find.tip = "Search the prices from your Auctionator scans. Nothing is scanned or bought."
+    u.find:SetScript("OnClick", function()
+        if selected then
+            offset = 0
+            F.Start(selected)
+        end
+    end)
+
+    local function blank(v) return v > 0 and tostring(v) or "" end
+    local y = -30
+    local a, la = numberBox(u, "Max price (g)", 14, y, 50,
+        function() return blank(st.maxPrice / 10000) end, function(n) st.maxPrice = math.floor(n * 10000) end)
+    local b, lb = numberBox(u, "Budget (g)", 0, 0, 50,
+        function() return blank(st.budget / 10000) end, function(n) st.budget = math.floor(n * 10000) end)
+    lb:ClearAllPoints(); lb:SetPoint("LEFT", a, "RIGHT", 14, 0)
+    local c, lc = numberBox(u, "Min gain (%)", 0, 0, 40,
+        function() return blank(st.minGain) end, function(n) st.minGain = n end)
+    lc:ClearAllPoints(); lc:SetPoint("LEFT", b, "RIGHT", 14, 0)
+    local e, le = numberBox(u, "Levels ahead", 0, 0, 34,
+        function() return blank(st.levelsAhead) end, function(n) st.levelsAhead = math.min(F.MAX_AHEAD, math.floor(n)) end)
+    le:ClearAllPoints(); le:SetPoint("LEFT", c, "RIGHT", 14, 0)
+    local g, lg = numberBox(u, "Seen within (days)", 0, 0, 30,
+        function() return blank(st.maxAgeDays) end, function(n) st.maxAgeDays = n > 0 and math.floor(n) or 3 end)
+    lg:ClearAllPoints(); lg:SetPoint("LEFT", e, "RIGHT", 14, 0)
+
+    -- Columns: slot | item | vs. worn | character | price | seen | source
+    local cols = { slot = 14, item = 96, gain = -278, char = -196, price = -128, seen = -62, source = -22 }
+    local function header(text, key, right)
+        local h = W.FS(u, 10, T.dim)
+        if right then
+            h:SetPoint("TOPRIGHT", cols[key], -60)
+            h:SetJustifyH("RIGHT")
+        else
+            h:SetPoint("TOPLEFT", cols[key], -60)
+        end
+        h:SetText(text)
+    end
+    header("SLOT", "slot"); header("ITEM", "item")
+    header("VS. WORN", "gain", true); header("CHARACTER", "char", true)
+    header("PRICE", "price", true); header("SEEN", "seen", true); header("FROM", "source", true)
+
+    u.rows = {}
+    for i = 1, UP_ROWS do
+        local row = CreateFrame("Button", nil, u)
+        row:SetHeight(20)
+        row:SetPoint("TOPLEFT", 10, -74 - (i - 1) * 21)
+        row:SetPoint("RIGHT", -10, 0)
+        W.Fill(row, T.hover, "HIGHLIGHT")
+        row.slot = W.FS(row, 12, T.muted)
+        row.slot:SetPoint("LEFT", 4, 0)
+        row.item = W.FS(row, 12, T.text)
+        row.item:SetPoint("LEFT", 86, 0)
+        row.item:SetPoint("RIGHT", -360, 0)
+        local function right(key, color)
+            local fs = W.FS(row, 12, color)
+            fs:SetPoint("RIGHT", cols[key] + 10, 0)
+            fs:SetJustifyH("RIGHT")
+            return fs
+        end
+        row.gain = right("gain", T.good)
+        row.char = right("char", T.good)
+        row.price = right("price", T.text)
+        row.seen = right("seen", T.muted)
+        row.source = right("source", T.muted)
+        row:SetScript("OnEnter", showItemTooltip)
+        row:SetScript("OnLeave", hideTooltip)
+        row:SetScript("OnClick", function(self)
+            -- Shift-click puts the item's link in the chat box (or the auction house search box).
+            if self.link and IsShiftKeyDown and IsShiftKeyDown() and ChatEdit_InsertLink then
+                local _, link = C.GetItemInfo(self.link)
+                if link then ChatEdit_InsertLink(link) end
+            end
+        end)
+        row:Hide()
+        u.rows[i] = row
+    end
+    u:EnableMouseWheel(true)
+    u:SetScript("OnMouseWheel", function(_, delta)
+        offset = math.max(0, math.min(offset - delta * 3, #shown - UP_ROWS))
+        refreshUpgrades()
+    end)
+
+    u.status = W.FS(u, 11, T.muted)
+    u.status:SetPoint("BOTTOMLEFT", 14, 10)
+    u.status:SetPoint("RIGHT", -140, 0)
+    u.total = W.FS(u, 12, T.muted)
+    u.total:SetPoint("BOTTOMRIGHT", -14, 10)
+    u.total:SetJustifyH("RIGHT")
+    return u
+end
+
+-- Gear view ----------------------------------------------------------------------------
+
+local function refreshGear(snapshot)
+    local g = frame.detail.gear
+    for i = 1, #g.rows do g.rows[i]:Hide() end
+    if not snapshot then return end
+    local n = 0
+    for _, slot in ipairs(Code.SLOTS) do
+        local it = snapshot.slots[slot]
+        if it then
+            n = n + 1
+            local row = g.rows[n]
+            row.slot:SetText(SLOT_NAMES[slot])
+            local link = S.Link(it)
+            local name, _, quality = C.GetItemInfo(link)
+            if name then
+                row.item:SetText(name .. ((it.enchant or 0) > 0 and (W.Hex(T.muted) .. "  enchanted|r") or ""))
+                row.item:SetTextColor(qualityColor(quality))
+            else
+                row.item:SetText("Item " .. it.id .. " (loading)")
+                row.item:SetTextColor(T.muted[1], T.muted[2], T.muted[3])
+                if C.RequestItem then C.RequestItem(it.id) end
+            end
+            row.link = link
+            row:Show()
+        end
+    end
+end
+
+local function buildGear(d)
+    local g = CreateFrame("Frame", nil, d)
+    g:SetPoint("TOPLEFT", 0, -134)
+    g:SetPoint("BOTTOMRIGHT")
+    g.rows = {}
+    for i = 1, #Code.SLOTS do
+        local row = CreateFrame("Button", nil, g)
+        row:SetHeight(20)
+        row:SetPoint("TOPLEFT", 10, -4 - (i - 1) * 21)
+        row:SetPoint("RIGHT", -10, 0)
+        W.Fill(row, T.hover, "HIGHLIGHT")
+        row.slot = W.FS(row, 12, T.muted)
+        row.slot:SetPoint("LEFT", 4, 0)
+        row.item = W.FS(row, 12, T.text)
+        row.item:SetPoint("LEFT", 86, 0)
+        row.item:SetPoint("RIGHT", -4, 0)
+        row:SetScript("OnEnter", showItemTooltip)
+        row:SetScript("OnLeave", hideTooltip)
+        row:Hide()
+        g.rows[i] = row
+    end
+    return g
+end
+
 -- Detail (right side) --------------------------------------------------------------
 
 local function refreshDetail()
@@ -165,8 +509,11 @@ local function refreshDetail()
     d.export:SetShown(isMe or selected == nil)
     d.forget:SetShown(snapshot ~= nil and not isMe)
     d.refresh:SetShown(selected ~= nil)
-
-    for i = 1, #d.rows do d.rows[i]:Hide() end
+    d.tabUp:SetShown(snapshot ~= nil)
+    d.tabGear:SetShown(snapshot ~= nil)
+    d.up:SetShown(snapshot ~= nil and view == "upgrades")
+    d.gear:SetShown(snapshot ~= nil and view == "gear")
+    if menu and (not snapshot or view ~= "upgrades") then menu:Hide() end
 
     if not selected then
         d.name:SetText("BB's Wish List")
@@ -190,29 +537,12 @@ local function refreshDetail()
     d.line:SetText("Level " .. snapshot.level .. " " .. class.name .. "  ·  " .. S.SpecText(snapshot))
     d.age:SetText(S.AgeText(snapshot) .. "  ·  from " .. (S.SOURCE_NAMES[snapshot.source] or "import"))
 
-    local n = 0
-    for _, slot in ipairs(Code.SLOTS) do
-        local it = snapshot.slots[slot]
-        if it then
-            n = n + 1
-            local row = d.rows[n]
-            row.slot:SetText(SLOT_NAMES[slot])
-            local link = itemString(it)
-            local name, _, quality = C.GetItemInfo(link)
-            if name then
-                local r, g, b = 1, 1, 1
-                if C_Item and C_Item.GetItemQualityColor then r, g, b = C_Item.GetItemQualityColor(quality or 1) end
-                row.item:SetText(name)
-                row.item:SetTextColor(r, g, b)
-            else
-                row.item:SetText("Item " .. it.id .. " (loading)")
-                row.item:SetTextColor(T.muted[1], T.muted[2], T.muted[3])
-                if C.RequestItem then C.RequestItem(it.id) end
-            end
-            row.link = link
-            row:Show()
-        end
-    end
+    local on, off = T.accent, T.muted
+    local a, b = view == "upgrades" and on or off, view == "gear" and on or off
+    d.tabUp.label:SetTextColor(a[1], a[2], a[3])
+    d.tabGear.label:SetTextColor(b[1], b[2], b[3])
+
+    if view == "gear" then refreshGear(snapshot) else refreshUpgrades() end
 end
 
 local function buildDetail(parent)
@@ -268,29 +598,15 @@ local function buildDetail(parent)
         end
     end)
 
-    d.rows = {}
-    for i = 1, #Code.SLOTS do
-        local row = CreateFrame("Button", nil, d)
-        row:SetHeight(18)
-        row:SetPoint("TOPLEFT", 14, -108 - (i - 1) * 19)
-        row:SetPoint("RIGHT", -14, 0)
-        row.hl = W.Fill(row, T.hover, "HIGHLIGHT")
-        row.slot = W.FS(row, 12, T.muted)
-        row.slot:SetPoint("LEFT", 4, 0)
-        row.slot:SetWidth(80)
-        row.item = W.FS(row, 12, T.text)
-        row.item:SetPoint("LEFT", 88, 0)
-        row.item:SetPoint("RIGHT", -4, 0)
-        row:SetScript("OnEnter", function(self)
-            if not self.link then return end
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetHyperlink(self.link)
-            GameTooltip:Show()
-        end)
-        row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        row:Hide()
-        d.rows[i] = row
-    end
+    d.tabUp = W.Button(d, "Upgrades", 80, 20)
+    d.tabUp:SetPoint("TOPLEFT", 14, -106)
+    d.tabUp:SetScript("OnClick", function() view = "upgrades"; UI.Refresh() end)
+    d.tabGear = W.Button(d, "Gear", 60, 20)
+    d.tabGear:SetPoint("LEFT", d.tabUp, "RIGHT", 6, 0)
+    d.tabGear:SetScript("OnClick", function() view = "gear"; UI.Refresh() end)
+
+    d.up = buildUpgrades(d)
+    d.gear = buildGear(d)
     return d
 end
 
@@ -427,6 +743,9 @@ local function build()
     close:SetScript("OnLeave", function() x:SetTextColor(T.muted[1], T.muted[2], T.muted[3]) end)
     close:SetScript("OnClick", function() f:Hide() end)
 
+    f:SetScript("OnHide", function() if menu then menu:Hide() end end)
+
+    frame = f
     f.side = buildSidebar(f)
     f.detail = buildDetail(f)
     f.panel = buildPanel(f)
@@ -445,7 +764,7 @@ function UI.Refresh()
 end
 
 function UI.Show()
-    if not frame then frame = build() end
+    if not frame then build() end
     if not selected then
         local me = C.PlayerKey()
         selected = ns.db.settings.shoppingFor or (me and S.Find(me))
@@ -464,18 +783,23 @@ function UI.Select(name)
     if name == "" then return end
     selected = S.Find(name) or name
     if S.Get(selected) then ns.db.settings.shoppingFor = selected end
+    offset = 0
     if frame then frame.panel:Hide() end
+    if menu then menu:Hide() end
     UI.Show()
 end
 
 UI.Open = UI.Select
 
 ns.Listen("SNAPSHOT_CHANGED", function() UI.Refresh() end)
+ns.Listen("FINDER_CHANGED", function()
+    if frame and frame:IsShown() and view == "upgrades" then refreshDetail() end
+end)
 
--- Item names arrive late for items the client hasn't seen: redraw once they do.
+-- Item names arrive late for items the client hasn't seen: redraw the gear list once they do.
 local queued = false
 ns.On("GET_ITEM_INFO_RECEIVED", function()
-    if queued or not frame or not frame:IsShown() then return end
+    if queued or not frame or not frame:IsShown() or view ~= "gear" then return end
     queued = true
     C.After(0.3, function()
         queued = false

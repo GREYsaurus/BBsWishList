@@ -133,7 +133,18 @@ function S.ParseItemLink(link)
         f[n] = tonumber(part) or 0
     end
     if not f[1] or f[1] <= 0 then return nil end
-    return f[1], f[7] or 0, f[2] or 0
+    local suffix = f[7] or 0
+    -- Forever carries random suffixes ("of the Eagle") as a bonus ID at the end of the link.
+    if suffix == 0 and (f[13] or 0) >= 1 and (f[14] or 0) >= 10000 then suffix = f[14] end
+    return f[1], suffix, f[2] or 0
+end
+
+-- An unenchanted item string for a saved item. A suffix of 10000 or more is a bonus ID
+-- (Forever); a smaller or negative one is a classic random suffix ID.
+function S.Link(it)
+    local suffix = it.suffix or 0
+    if suffix >= 10000 then return "item:" .. it.id .. string.rep(":", 12) .. "1:" .. suffix end
+    return "item:" .. it.id .. ":0:0:0:0:0:" .. suffix
 end
 
 function S.ReadSlots(unit)

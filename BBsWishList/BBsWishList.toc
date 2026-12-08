@@ -16,5 +16,9 @@ Core.lua
 Compat.lua
 Code.lua
 Snapshots.lua
+Scoring.lua
+Pawn.lua
+Prices.lua
+Finder.lua
 UI\Widgets.lua
 UI\Window.lua
