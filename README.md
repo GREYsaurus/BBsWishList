@@ -24,6 +24,7 @@ A gear upgrade finder for **WoW Forever** (interface 16001), part of Grey's Addo
 - Right-click the minimap button for the paste box, drag it to move it, `/bbwl minimap` hides or shows it.
 - `/bbwl <name>` opens it on that character.
 - `/bbwl import` opens the paste box. It takes an import code or `/simc` text.
+- `/bbwl inspect` (or **Inspect target** in the window) saves the gear of the player you are targeting. They have to be close enough to inspect, and you can't be in combat.
 - `/bbwl export` makes an import code from your own character, to send to someone else.
 - For Cheap Upgrades, scan the auction house with Auctionator, then open `/bbwl`, pick a character and press **Find upgrades**.
   - **Scale** chooses the Pawn scale for that character (their class's starter scales and your own custom scales). It is remembered per character.

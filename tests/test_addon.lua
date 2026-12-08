@@ -658,5 +658,122 @@ ns.Fire("FINDER_CHANGED")
 BBsWishListDB.settings.sort = "slot"
 ns.Fire("SNAPSHOT_CHANGED")
 
+-- Inspect ----------------------------------------------------------------------------------
+
+local I = ns.Inspect
+local target            -- the mock target: { name, surname, guid, class, level, links, ids, canInspect }
+local notified, cleared, inCombat = 0, 0, false
+local ownName, ownClass, ownLevel, ownLink = UnitName, UnitClass, UnitLevel, GetInventoryItemLink
+function UnitExists(unit) return unit == "player" or (unit == "target" and target ~= nil) end
+function UnitIsPlayer(unit) return unit == "player" or (target ~= nil and not target.npc) end
+function UnitIsUnit(a, b) return a == b or (target ~= nil and target.isMe == true) end
+function UnitGUID(unit) if unit == "target" then return target and target.guid end return "Player-me" end
+function UnitName(unit) if unit == "target" then return target.name, target.surname end return ownName(unit) end
+function UnitClass(unit) if unit == "target" then return "x", "X", target.class end return ownClass(unit) end
+function UnitLevel(unit) if unit == "target" then return target.level end return ownLevel(unit) end
+function GetInventoryItemLink(unit, slot) if unit == "target" then return target.links[slot] end return ownLink(unit, slot) end
+function GetInventoryItemID(unit, slot) if unit == "target" then return target.ids[slot] end end
+function CanInspect() return target.canInspect ~= false end
+function NotifyInspect() notified = notified + 1 end
+function ClearInspectPlayer() cleared = cleared + 1 end
+function InCombatLockdown() return inCombat end
+Constants = { TraitConsts = { INSPECT_TRAIT_CONFIG_ID = -1 } }
+local realTraits = C_Traits.GetGroupCurrencyInfo
+C_Traits.GetGroupCurrencyInfo = function(config, groups)
+    if config ~= -1 then return realTraits(config, groups) end
+    return target.talents
+end
+
+local ok, msg = I.Start("target")
+check(not ok and msg == "Target a player first.", "inspect needs a target: " .. tostring(msg))
+target = { npc = true, guid = "Creature-1", name = "Boar" }
+ok, msg = I.Start("target")
+check(not ok and msg == "Target a player first.", "inspect refuses creatures")
+
+target = {
+    name = "Dorna", surname = "Kell", guid = "Player-2", class = 3, level = 24, canInspect = false,
+    links = { [1] = "|Hitem:104::::::::24|h[Mail Helm]|h", [16] = "|Hitem:100:1900:::::::24|h[Better Sword]|h" },
+    ids = { [1] = 104, [16] = 100 },
+    talents = { { traitNodeGroupID = 11371, currencyInfos = { { spent = 15 } } } },
+}
+ok, msg = I.Start("target")
+check(not ok and msg:find("too far away", 1, true), "inspect out of range: " .. tostring(msg))
+target.canInspect = true
+inCombat = true
+ok, msg = I.Start("target")
+check(not ok and msg:find("combat", 1, true), "no inspect in combat")
+inCombat = false
+
+-- The timeout timer fires at once in the mock: hold timers back to control the order.
+local timers = {}
+C_Timer.After = function(_, fn) timers[#timers + 1] = fn end
+local function runTimers()
+    local list = timers
+    timers = {}
+    for _, fn in ipairs(list) do fn() end
+end
+
+local cbOk, cbKey
+ok, msg = I.Start("target", function(a, b) cbOk, cbKey = a, b end)
+check(ok and msg == "Inspecting Dorna Kell…", "inspect request sent: " .. tostring(msg))
+eq(notified, 1, "NotifyInspect called once"); check(I.Busy(), "inspect is busy")
+ok, msg = I.Start("target")
+check(not ok and msg:find("Still inspecting", 1, true), "a second inspect waits for the first")
+fire("INSPECT_READY", "Player-999")
+check(I.Busy(), "an answer for someone else is ignored")
+fire("INSPECT_READY", "Player-2")
+check(not I.Busy() and cbOk == true and cbKey == "Dorna Kell", "inspect finished")
+local dorna = S.Get("dorna kell")
+check(dorna ~= nil, "inspected character saved")
+eq(dorna.source, "i", "source is inspect"); eq(dorna.class, 3, "inspected class"); eq(dorna.level, 24, "inspected level")
+eq(dorna.spec, 2, "inspected spec from talents"); eq(dorna.talents, "0/15/0", "inspected talent points")
+eq(dorna.slots[16].id, 100, "inspected main hand"); eq(dorna.slots[16].enchant, 1900, "inspected enchant")
+eq(dorna.slots[1].id, 104, "inspected head")
+check(cleared >= 1, "inspect data released")
+runTimers()
+check(S.Get("Dorna Kell") == dorna, "the timeout does nothing after a finished inspect")
+check(Code.Decode(Code.Encode(dorna)) ~= nil, "an inspected snapshot makes a valid import code")
+
+-- Links that arrive late are waited for; talents the game doesn't give keep the saved spec.
+target.talents = nil
+target.links = { [1] = target.links[1] }
+target.ids[17] = 106
+I.Start("target")
+fire("INSPECT_READY", "Player-2")
+check(I.Busy(), "inspect waits for a missing item link")
+target.links[17] = "|Hitem:106::::::::24|h[Fine Ring]|h"
+target.links[16] = "|Hitem:100::::::::24|h[Better Sword]|h"
+runTimers()
+dorna = S.Get("Dorna Kell")
+check(not I.Busy() and dorna.slots[17] and dorna.slots[17].id == 106, "late item link picked up")
+eq(dorna.spec, 2, "spec kept when inspect gives no talents")
+
+-- Target changes before the answer; and no answer at all.
+I.Start("target")
+target.guid = "Player-3"
+fire("INSPECT_READY", "Player-2")
+check(not I.Busy(), "inspect stops when the target changes")
+target.guid = "Player-2"
+ok = I.Start("target")
+runTimers()
+check(ok and not I.Busy(), "inspect gives up when the game doesn't answer")
+
+-- Inspecting yourself just reads your own gear.
+target = { isMe = true, guid = "Player-me", name = "Tessa", surname = "Holt" }
+local before = notified
+ok, msg = I.Start("target")
+check(ok and msg == "Your gear was read again." and notified == before, "inspecting yourself reads your own gear")
+
+-- The window button and the slash command.
+target = {
+    name = "Dorna", surname = "Kell", guid = "Player-2", class = 3, level = 25,
+    links = { [1] = "|Hitem:104::::::::24|h[Mail Helm]|h" }, ids = { [1] = 104 },
+}
+slash("inspect")
+fire("INSPECT_READY", "Player-2")
+eq(S.Get("Dorna Kell").level, 25, "/bbwl inspect saves the target")
+eq(BBsWishListDB.settings.shoppingFor, "Dorna Kell", "and opens the window on them")
+C_Timer.After = function(_, fn) fn() end
+
 print(string.format("%d checks, %d failed", checks, failures))
 return failures

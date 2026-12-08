@@ -16,6 +16,7 @@ Core.lua
 Compat.lua
 Code.lua
 Snapshots.lua
+Inspect.lua
 Scoring.lua
 Pawn.lua
 Prices.lua

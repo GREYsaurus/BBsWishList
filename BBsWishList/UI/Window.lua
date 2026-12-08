@@ -528,7 +528,7 @@ local function refreshDetail()
         d.name:SetText(selected)
         d.name:SetTextColor(T.text[1], T.text[2], T.text[3])
         d.line:SetText("No gear saved for this character yet.")
-        d.age:SetText("Press Import and paste a code from " .. ns.SITE)
+        d.age:SetText("Target them and press Inspect target, or press Import and paste a code from " .. ns.SITE)
         return
     end
 
@@ -566,13 +566,21 @@ local function buildDetail(parent)
     d.import.tip = "Paste an import code from the website, or /simc text."
     d.import:SetScript("OnClick", UI.ShowImport)
 
+    d.inspect = W.Button(d, "Inspect target", 100, 22)
+    d.inspect:SetPoint("LEFT", d.import, "RIGHT", 6, 0)
+    d.inspect.tip = "Save the gear of the player you are targeting. They have to be close by."
+    d.inspect:SetScript("OnClick", UI.InspectTarget)
+
     d.refresh = W.Button(d, "Refresh", 70, 22)
-    d.refresh:SetPoint("LEFT", d.import, "RIGHT", 6, 0)
-    d.refresh.tip = "Your own character: read your gear again. Someone else: paste a new code."
+    d.refresh:SetPoint("LEFT", d.inspect, "RIGHT", 6, 0)
+    d.refresh.tip = "Your own character: read your gear again. Someone else: inspect them if they are your target, otherwise paste a new code."
     d.refresh:SetScript("OnClick", function()
-        if selected and S.Find(selected) == C.PlayerKey() then
+        local key = selected and S.Find(selected)
+        if key and key == C.PlayerKey() then
             S.RefreshSelf()
             ns.Print("Your gear was read again.")
+        elseif key and UnitExists and UnitExists("target") and C.UnitKey("target") == key then
+            UI.InspectTarget()
         else
             UI.ShowImport()
         end
@@ -777,6 +785,15 @@ end
 
 function UI.Toggle()
     if frame and frame:IsShown() then frame:Hide() else UI.Show() end
+end
+
+-- Inspects your target, then shows the window on them.
+function UI.InspectTarget()
+    local ok, message = ns.Inspect.Start("target", function(saved, key)
+        if saved and key then UI.Select(key) end
+    end)
+    if message then ns.Print(message) end
+    return ok
 end
 
 -- Shows the window on a character (saved or not).
