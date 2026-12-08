@@ -61,9 +61,7 @@ local DEFAULTS = {
     schema = 1,
     characters = {},   -- ["First Surname"] = { snapshot = {...}, scale = "...", bought = {...} }
     settings = {
-        shoppingFor = nil,          -- character key the tooltip and AH tab score for
-        tooltip = true,
-        tooltipSelf = true,         -- only used when Pawn isn't already showing it
+        shoppingFor = nil,          -- character the window opens on
         levelsAhead = 0,            -- include items up to N levels above the character
         sync = "friends",           -- "friends" (friends and guild), "all", "none"
         minimap = { angle = 215, hide = false },
