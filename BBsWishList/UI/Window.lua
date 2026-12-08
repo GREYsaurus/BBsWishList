@@ -255,6 +255,9 @@ local function filters(snapshot)
     }
 end
 
+local SORT_LABEL = { slot = "Best per slot", slotvalue = "Best value per slot", value = "Best value" }
+local SORT_NEXT = { slot = "slotvalue", slotvalue = "value", value = "slot" }
+
 local function refreshUpgrades()
     local u = frame.detail.up
     local entry, key = S.Entry(selected)
@@ -269,7 +272,7 @@ local function refreshUpgrades()
 
     local scale = P.ScaleFor(entry)
     u.scale.label:SetText(scale and ("Pawn: " .. P.Label(scale)) or (P.Ready() and "Pick a scale" or "Pawn isn't loaded"))
-    u.sort.label:SetText(ns.db.settings.sort == "value" and "Best value" or "Best per slot")
+    u.sort.label:SetText(SORT_LABEL[ns.db.settings.sort] or SORT_LABEL.slot)
 
     local status = F.Status()
     if F.Key() ~= key then
@@ -345,11 +348,11 @@ local function buildUpgrades(d)
     u.scale.tip = "The Pawn scale used to value items for this character. Remembered per character."
     u.scale:SetScript("OnClick", function(self) showScaleMenu(self) end)
 
-    u.sort = W.Button(u, "", 110, 20)
+    u.sort = W.Button(u, "", 130, 20)
     u.sort:SetPoint("LEFT", u.scale, "RIGHT", 10, 0)
-    u.sort.tip = "Best per slot: the biggest upgrade for each slot. Best value: every upgrade, cheapest per 1% gain first."
+    u.sort.tip = "Click to switch. Best per slot: the biggest upgrade for each slot. Best value per slot: the cheapest upgrade per 1% gain for each slot. Best value: every upgrade, cheapest per 1% gain first."
     u.sort:SetScript("OnClick", function()
-        st.sort = st.sort == "value" and "slot" or "value"
+        st.sort = SORT_NEXT[st.sort] or "slot"
         offset = 0
         refreshUpgrades()
     end)

@@ -486,6 +486,24 @@ v = Sc.View(rows, "value", { level = 31, levelsAhead = 5, maxPrice = 10000 })
 eq(#v, 2, "max price filter")
 v = Sc.View(rows, "value", { level = 31, levelsAhead = 5, minGain = 0.2 })
 eq(#v, 3, "min gain filter keeps empty slots")
+-- Best value per slot: one row per slot, the cheapest per 1% rather than the biggest.
+local vrows = {
+    { slot = 1, kind = "upgrade", gain = 0.30, char = 0.06, delta = 6, price = 600, minLevel = 30 },      -- 100c per 1%
+    { slot = 1, kind = "upgrade", gain = 1.50, char = 0.28, delta = 30, price = 30000, minLevel = 30 },   -- 1071c per 1%
+    { slot = 16, kind = "upgrade", gain = 0.05, char = 0.02, delta = 2, price = 100, minLevel = 30 },     -- 50c per 1%
+    { slot = 16, kind = "upgrade", gain = 0.10, char = 0.04, delta = 4, price = 4000, minLevel = 30 },    -- 1000c per 1%
+    { slot = 5, kind = "empty", char = 0.10, delta = 10, price = 900000, minLevel = 30 },
+}
+v, total = Sc.View(vrows, "slotvalue", { level = 31 })
+eq(#v, 3, "best value per slot: one row per slot")
+eq(v[1].price, 100, "best value per slot: cheapest per 1% first"); eq(v[2].price, 600, "best value per slot: value beats size")
+eq(v[3].price, 900000, "best value per slot: only choice for a slot is kept"); eq(total, 900700, "best value per slot: total cost")
+v = Sc.View(vrows, "slot", { level = 31 })
+eq(v[1].price, 30000, "best per slot still picks the biggest")
+v, total = Sc.View(vrows, "slotvalue", { level = 31, budget = 1000 })
+eq(#v, 2, "best value per slot with a budget"); eq(total, 700, "best value per slot budget total")
+v = Sc.View(vrows, "slotvalue", { level = 31, maxPrice = 500 })
+eq(#v, 1, "best value per slot with a max price")
 v, total = Sc.View(rows, "slot", { level = 31, levelsAhead = 5, budget = 31000 })
 eq(#v, 2, "budget picks what fits"); eq(total, 30100, "budget total")
 
@@ -576,6 +594,8 @@ S.Entry("Tessa Holt").scale = nil
 slash("tessa holt")
 F.Start("Tessa Holt")
 BBsWishListDB.settings.sort = "value"
+ns.Fire("FINDER_CHANGED")
+BBsWishListDB.settings.sort = "slotvalue"
 ns.Fire("FINDER_CHANGED")
 BBsWishListDB.settings.sort = "slot"
 ns.Fire("SNAPSHOT_CHANGED")

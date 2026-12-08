@@ -207,6 +207,7 @@ local function byValue(a, b)
 end
 
 -- mode "slot": the best upgrade for each slot, biggest first.
+-- mode "slotvalue": the cheapest upgrade per 1% for each slot, best value first.
 -- mode "value": every upgrade, cheapest per 1% first.
 -- With f.budget, rows are then picked in best-value order until the budget is spent
 -- (one per slot); the rest are dropped. Returns rows, totalCost.
@@ -215,16 +216,18 @@ function Sc.View(rows, mode, f)
     for i = 1, #rows do
         if Sc.Passes(rows[i], f) then list[#list + 1] = rows[i] end
     end
-    if mode == "slot" then
+    local perSlot = mode == "slot" or mode == "slotvalue"
+    if perSlot then
+        local better = mode == "slot" and byGain or byValue
         local best = {}
         for i = 1, #list do
             local row = list[i]
             local cur = best[row.slot]
-            if not cur or byGain(row, cur) then best[row.slot] = row end
+            if not cur or better(row, cur) then best[row.slot] = row end
         end
         list = {}
         for _, row in pairs(best) do list[#list + 1] = row end
-        table.sort(list, byGain)
+        table.sort(list, better)
     else
         table.sort(list, byValue)
     end
@@ -248,7 +251,7 @@ function Sc.View(rows, mode, f)
         list = out
     end
     local total = 0
-    if mode == "slot" or f.budget then
+    if perSlot or f.budget then
         for i = 1, #list do total = total + list[i].price end
     end
     return list, total
