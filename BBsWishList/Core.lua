@@ -4,7 +4,8 @@ local ADDON, ns = ...
 ns.VERSION = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")) or "dev"
 if ns.VERSION:find("@", 1, true) then ns.VERSION = "dev" end
 
-ns.ACCENT_HEX = "e6a83a"
+ns.ACCENT_HEX = "c79bf2"
+ns.SITE = "greysaurus.github.io/BBsWishList"
 local PREFIX = "|cff" .. ns.ACCENT_HEX .. "BB's Wish List|r: "
 
 function ns.Print(msg)
@@ -34,6 +35,23 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if not ok then geterrorhandler()(err) end
     end
 end)
+
+-- Internal callbacks: ns.Listen("SNAPSHOT_CHANGED", fn) / ns.Fire("SNAPSHOT_CHANGED", key)
+local listeners = {}
+
+function ns.Listen(what, fn)
+    listeners[what] = listeners[what] or {}
+    table.insert(listeners[what], fn)
+end
+
+function ns.Fire(what, ...)
+    local list = listeners[what]
+    if not list then return end
+    for i = 1, #list do
+        local ok, err = pcall(list[i], ...)
+        if not ok then geterrorhandler()(err) end
+    end
+end
 
 -- Saved variables ------------------------------------------------------------
 
@@ -77,12 +95,28 @@ end)
 
 SLASH_BBSWISHLIST1 = "/bbwl"
 SLASH_BBSWISHLIST2 = "/wishlist"
+local HELP = {
+    "/bbwl: open or close the window",
+    "/bbwl <name>: open the window on a saved character",
+    "/bbwl import: paste an import code or /simc text",
+    "/bbwl export: an import code for the character you are playing",
+    "/bbwl version",
+}
+
 SlashCmdList.BBSWISHLIST = function(msg)
-    local cmd = (msg or ""):match("^%s*(%S*)")
-    cmd = cmd and cmd:lower() or ""
-    if cmd == "version" then
+    local cmd, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    local lower = cmd:lower()
+    if lower == "" then
+        ns.UI.Toggle()
+    elseif lower == "help" or lower == "?" then
+        for i = 1, #HELP do ns.Print(HELP[i]) end
+    elseif lower == "version" then
         ns.Print("version " .. ns.VERSION)
+    elseif lower == "import" then
+        ns.UI.ShowImport()
+    elseif lower == "export" then
+        ns.UI.ShowExport()
     else
-        ns.Print("version " .. ns.VERSION .. ". Still being built: the Upgrade Finder window isn't in this version yet.")
+        ns.UI.Open(cmd .. (rest ~= "" and (" " .. rest) or ""))
     end
 end

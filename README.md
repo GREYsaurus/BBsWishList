@@ -20,7 +20,9 @@ A gear upgrade finder for **WoW Forever** (interface 16001), part of Grey's Addo
 
 ## Usage
 
-- `/bbwl` opens the Upgrade Finder window.
+- `/bbwl` opens the window. Type a character's name, or pick a saved one.
+- `/bbwl <name>` opens it on that character.
+- `/bbwl import` opens the paste box. It takes an import code or `/simc` text.
 - `/bbwl export` makes an import code from your own character, to send to someone else.
 - At the auction house, open the **Wish List** tab, choose a character, and press **Scan**.
 
@@ -44,7 +46,14 @@ An import code is a short text starting with `BBWL1:`. It holds the character's 
 | `BBsWishList/` | The addon (this is the folder that goes into `Interface\AddOns`) |
 | `docs/` | The companion website (GitHub Pages, plain HTML/JS) |
 | `worker/` | The Cloudflare Worker that talks to the Blizzard API for the website |
+| `tests/` | Offline tests for the addon |
 | `FORMAT.md` | Import code format |
+
+## Development
+
+- `python tests/run.py` runs the addon's offline tests (needs `pip install lupa`).
+- `npm test` in `worker/` runs the website and Worker tests.
+- `tools/install.ps1` links the addon folder into the game's AddOns folder.
 
 ## License
 

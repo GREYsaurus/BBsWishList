@@ -1,0 +1,484 @@
+-- BB's Wish List: the main window. Type a name or pick a saved character on the left;
+-- the right side shows their saved gear, with Import / Export / Refresh.
+local _, ns = ...
+local C, Code, S = ns.C, ns.Code, ns.Snapshots
+local UI = ns.UI
+local W = UI.W
+local T = W.C
+
+local WIDTH, HEIGHT, SIDE = 640, 470, 180
+local MAX_NAMES = 16
+local SLOT_NAMES = {
+    [1] = "Head", [2] = "Neck", [3] = "Shoulder", [5] = "Chest", [6] = "Waist", [7] = "Legs", [8] = "Feet",
+    [9] = "Wrist", [10] = "Hands", [11] = "Finger", [12] = "Finger", [13] = "Trinket", [14] = "Trinket",
+    [15] = "Back", [16] = "Main Hand", [17] = "Off Hand", [18] = "Ranged",
+}
+
+local frame, selected
+
+local function itemString(it)
+    return "item:" .. it.id .. ":" .. (it.enchant or 0) .. ":0:0:0:0:" .. (it.suffix or 0)
+end
+
+local function classColor(classId)
+    local class = Code.CLASSES[classId]
+    local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class.file]
+    if c then return { c.r, c.g, c.b } end
+    return T.text
+end
+
+-- Paste / copy panel ---------------------------------------------------------------
+
+local function buildPanel(parent)
+    local p = CreateFrame("Frame", nil, parent)
+    p:SetPoint("TOPLEFT", SIDE + 1, -29)
+    p:SetPoint("BOTTOMRIGHT", -1, 1)
+    p:SetFrameLevel(parent:GetFrameLevel() + 10)
+    p:EnableMouse(true)
+    W.Fill(p, { T.bg[1], T.bg[2], T.bg[3], 1 })
+    p:Hide()
+
+    p.title = W.FS(p, 15, T.accent, W.FONT_HEAD)
+    p.title:SetPoint("TOPLEFT", 14, -12)
+    p.help = W.FS(p, 12, T.muted)
+    p.help:SetPoint("TOPLEFT", 14, -34)
+    p.help:SetPoint("RIGHT", -14, 0)
+    p.help:SetWordWrap(true)
+    p.help:SetJustifyV("TOP")
+
+    local holder = CreateFrame("Frame", nil, p)
+    holder:SetPoint("TOPLEFT", 14, -76)
+    holder:SetPoint("BOTTOMRIGHT", -14, 70)
+    W.Fill(holder, T.field)
+    W.Border(holder)
+
+    local scroll = CreateFrame("ScrollFrame", nil, holder)
+    scroll:SetPoint("TOPLEFT", 6, -6)
+    scroll:SetPoint("BOTTOMRIGHT", -6, 6)
+    scroll:EnableMouseWheel(true)
+    local box = CreateFrame("EditBox", nil, scroll)
+    box:SetMultiLine(true)
+    box:SetAutoFocus(false)
+    box:SetFont(W.FONT, 12, "")
+    box:SetTextColor(T.text[1], T.text[2], T.text[3])
+    box:SetMaxLetters(20000)
+    box:SetWidth(WIDTH - SIDE - 46)
+    scroll:SetScrollChild(box)
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+        local max = math.max(0, box:GetHeight() - self:GetHeight())
+        self:SetVerticalScroll(math.min(max, math.max(0, self:GetVerticalScroll() - delta * 30)))
+    end)
+    scroll:SetScript("OnMouseDown", function() box:SetFocus() end)
+    holder:EnableMouse(true)
+    holder:SetScript("OnMouseDown", function() box:SetFocus() end)
+    box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    p.box = box
+
+    p.status = W.FS(p, 12, T.muted)
+    p.status:SetPoint("BOTTOMLEFT", 14, 42)
+    p.status:SetPoint("RIGHT", -14, 0)
+    p.status:SetWordWrap(true)
+
+    p.ok = W.Button(p, "Import", 90, 24)
+    p.ok:SetPoint("BOTTOMLEFT", 14, 12)
+    p.cancel = W.Button(p, "Close", 70, 24)
+    p.cancel:SetPoint("LEFT", p.ok, "RIGHT", 8, 0)
+    p.cancel:SetScript("OnClick", function() p:Hide() end)
+    return p
+end
+
+local function setStatus(panel, text, color)
+    color = color or T.muted
+    panel.status:SetText(text or "")
+    panel.status:SetTextColor(color[1], color[2], color[3])
+end
+
+local function doImport(panel, force)
+    local snapshot, err = Code.Read(panel.box:GetText(), time())
+    if not snapshot then
+        setStatus(panel, Code.ERRORS[err] or "Couldn't read that.", T.bad)
+        return
+    end
+    if not snapshot.name or snapshot.name == "" then
+        setStatus(panel, "That text has no character name.", T.bad)
+        return
+    end
+    local result, key = S.Save(snapshot, force)
+    if result == "older" then
+        setStatus(panel, "The gear already saved for " .. key .. " is newer than this code. Press Import again to replace it anyway.", T.bad)
+        panel.forceNext = true
+        return
+    end
+    panel.forceNext = nil
+    panel:Hide()
+    UI.Select(key)
+    ns.Print("Saved " .. key .. " (" .. S.AgeText(snapshot) .. ").")
+end
+
+function UI.ShowImport()
+    UI.Show()
+    local p = frame.panel
+    p.title:SetText("Import a character")
+    p.help:SetText("Get a code at " .. W.Hex(T.accent) .. ns.SITE .. "|r, or from someone's /bbwl export, and paste it here with Ctrl+V. /simc text works too.")
+    p.box:SetText("")
+    p.ok:Show()
+    p.ok:SetScript("OnClick", function() doImport(p, p.forceNext) end)
+    p.box:SetScript("OnTextChanged", function() p.forceNext = nil end)
+    setStatus(p, "")
+    p.forceNext = nil
+    p:Show()
+    p.box:SetFocus()
+end
+
+function UI.ShowExport()
+    local code, snapshot = S.ExportSelf()
+    if not code then
+        ns.Print("Your character isn't ready yet. Try again in a moment.")
+        return
+    end
+    UI.Show()
+    local p = frame.panel
+    p.title:SetText("Export " .. snapshot.name)
+    p.help:SetText("Press Ctrl+C to copy this code, then send it to whoever is shopping for you. They paste it with /bbwl import.")
+    p.ok:Hide()
+    p.box:SetScript("OnTextChanged", function(self, user)
+        if user then
+            self:SetText(code)
+            self:HighlightText()
+        end
+    end)
+    p.box:SetText(code)
+    setStatus(p, "Level " .. snapshot.level .. " " .. Code.CLASSES[snapshot.class].name .. ", " .. S.SpecText(snapshot) .. ".")
+    p:Show()
+    p.box:SetFocus()
+    p.box:HighlightText()
+end
+
+-- Detail (right side) --------------------------------------------------------------
+
+local function refreshDetail()
+    local d = frame.detail
+    local snapshot = selected and S.Get(selected)
+    local me = C.PlayerKey()
+    local isMe = selected ~= nil and S.Find(selected) == me
+
+    d.export:SetShown(isMe or selected == nil)
+    d.forget:SetShown(snapshot ~= nil and not isMe)
+    d.refresh:SetShown(selected ~= nil)
+
+    for i = 1, #d.rows do d.rows[i]:Hide() end
+
+    if not selected then
+        d.name:SetText("BB's Wish List")
+        d.name:SetTextColor(T.text[1], T.text[2], T.text[3])
+        d.line:SetText("Type a character's name on the left, or pick a saved one.")
+        d.age:SetText("")
+        return
+    end
+    if not snapshot then
+        d.name:SetText(selected)
+        d.name:SetTextColor(T.text[1], T.text[2], T.text[3])
+        d.line:SetText("No gear saved for this character yet.")
+        d.age:SetText("Press Import and paste a code from " .. ns.SITE)
+        return
+    end
+
+    local class = Code.CLASSES[snapshot.class]
+    local color = classColor(snapshot.class)
+    d.name:SetText(snapshot.name)
+    d.name:SetTextColor(color[1], color[2], color[3])
+    d.line:SetText("Level " .. snapshot.level .. " " .. class.name .. "  ·  " .. S.SpecText(snapshot))
+    d.age:SetText(S.AgeText(snapshot) .. "  ·  from " .. (S.SOURCE_NAMES[snapshot.source] or "import"))
+
+    local n = 0
+    for _, slot in ipairs(Code.SLOTS) do
+        local it = snapshot.slots[slot]
+        if it then
+            n = n + 1
+            local row = d.rows[n]
+            row.slot:SetText(SLOT_NAMES[slot])
+            local link = itemString(it)
+            local name, _, quality = C.GetItemInfo(link)
+            if name then
+                local r, g, b = 1, 1, 1
+                if C_Item and C_Item.GetItemQualityColor then r, g, b = C_Item.GetItemQualityColor(quality or 1) end
+                row.item:SetText(name)
+                row.item:SetTextColor(r, g, b)
+            else
+                row.item:SetText("Item " .. it.id .. " (loading)")
+                row.item:SetTextColor(T.muted[1], T.muted[2], T.muted[3])
+                if C.RequestItem then C.RequestItem(it.id) end
+            end
+            row.link = link
+            row:Show()
+        end
+    end
+end
+
+local function buildDetail(parent)
+    local d = CreateFrame("Frame", nil, parent)
+    d:SetPoint("TOPLEFT", SIDE + 1, -29)
+    d:SetPoint("BOTTOMRIGHT", -1, 1)
+
+    d.name = W.FS(d, 17, T.text, W.FONT_HEAD)
+    d.name:SetPoint("TOPLEFT", 14, -12)
+    d.line = W.FS(d, 12, T.text)
+    d.line:SetPoint("TOPLEFT", 14, -36)
+    d.line:SetPoint("RIGHT", -14, 0)
+    d.age = W.FS(d, 12, T.muted)
+    d.age:SetPoint("TOPLEFT", 14, -52)
+    d.age:SetPoint("RIGHT", -14, 0)
+
+    d.import = W.Button(d, "Import", 70, 22)
+    d.import:SetPoint("TOPLEFT", 14, -76)
+    d.import.tip = "Paste an import code from the website, or /simc text."
+    d.import:SetScript("OnClick", UI.ShowImport)
+
+    d.refresh = W.Button(d, "Refresh", 70, 22)
+    d.refresh:SetPoint("LEFT", d.import, "RIGHT", 6, 0)
+    d.refresh.tip = "Your own character: read your gear again. Someone else: paste a new code."
+    d.refresh:SetScript("OnClick", function()
+        if selected and S.Find(selected) == C.PlayerKey() then
+            S.RefreshSelf()
+            ns.Print("Your gear was read again.")
+        else
+            UI.ShowImport()
+        end
+    end)
+
+    d.export = W.Button(d, "Export", 70, 22)
+    d.export:SetPoint("LEFT", d.refresh, "RIGHT", 6, 0)
+    d.export.tip = "Make an import code from the character you are playing."
+    d.export:SetScript("OnClick", UI.ShowExport)
+
+    d.forget = W.Button(d, "Forget", 70, 22)
+    d.forget:SetPoint("TOPRIGHT", -14, -76)
+    d.forget.tip = "Remove this character's saved gear. Click twice."
+    d.forget:SetScript("OnClick", function(self)
+        if self.armed == selected then
+            self.armed = nil
+            self.label:SetText("Forget")
+            local name = selected
+            selected = nil
+            S.Delete(name)
+            UI.Refresh()
+        else
+            self.armed = selected
+            self.label:SetText("Sure?")
+        end
+    end)
+
+    d.rows = {}
+    for i = 1, #Code.SLOTS do
+        local row = CreateFrame("Button", nil, d)
+        row:SetHeight(18)
+        row:SetPoint("TOPLEFT", 14, -108 - (i - 1) * 19)
+        row:SetPoint("RIGHT", -14, 0)
+        row.hl = W.Fill(row, T.hover, "HIGHLIGHT")
+        row.slot = W.FS(row, 12, T.muted)
+        row.slot:SetPoint("LEFT", 4, 0)
+        row.slot:SetWidth(80)
+        row.item = W.FS(row, 12, T.text)
+        row.item:SetPoint("LEFT", 88, 0)
+        row.item:SetPoint("RIGHT", -4, 0)
+        row:SetScript("OnEnter", function(self)
+            if not self.link then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetHyperlink(self.link)
+            GameTooltip:Show()
+        end)
+        row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        row:Hide()
+        d.rows[i] = row
+    end
+    return d
+end
+
+-- Sidebar (left side) ------------------------------------------------------------------
+
+local function refreshSidebar()
+    local side = frame.side
+    local names = S.List()
+    local me = C.PlayerKey()
+    local current = selected and S.Find(selected)
+    for i = 1, MAX_NAMES do
+        local b = side.names[i]
+        local name = names[i]
+        if name then
+            local snapshot = S.Get(name)
+            local color = classColor(snapshot.class)
+            b.name = name
+            b.label:SetText(name .. (name == me and "  (you)" or ""))
+            b.label:SetTextColor(color[1], color[2], color[3])
+            b.mark:SetShown(name == current)
+            b:Show()
+        else
+            b:Hide()
+        end
+    end
+    side.empty:SetShown(#names == 0)
+    side.more:SetShown(#names > MAX_NAMES)
+end
+
+local function buildSidebar(parent)
+    local side = CreateFrame("Frame", nil, parent)
+    side:SetPoint("TOPLEFT", 1, -29)
+    side:SetPoint("BOTTOMLEFT", 1, 1)
+    side:SetWidth(SIDE)
+    W.Fill(side, T.bar)
+    local rule = side:CreateTexture(nil, "BORDER")
+    rule:SetColorTexture(T.border[1], T.border[2], T.border[3], T.border[4])
+    rule:SetPoint("TOPRIGHT"); rule:SetPoint("BOTTOMRIGHT"); rule:SetWidth(1)
+
+    side.input = W.Input(side, SIDE - 20, 24, "Type a name")
+    side.input:SetPoint("TOPLEFT", 10, -12)
+    side.input:SetScript("OnEnterPressed", function(self)
+        local name = S.CleanName(self:GetText())
+        self:ClearFocus()
+        if name ~= "" then
+            self:SetText("")
+            UI.Select(name)
+        end
+    end)
+
+    local head = W.FS(side, 10, T.dim)
+    head:SetPoint("TOPLEFT", 12, -46)
+    head:SetText("SAVED CHARACTERS")
+
+    side.names = {}
+    for i = 1, MAX_NAMES do
+        local b = CreateFrame("Button", nil, side)
+        b:SetHeight(20)
+        b:SetPoint("TOPLEFT", 4, -60 - (i - 1) * 21)
+        b:SetPoint("RIGHT", -5, 0)
+        W.Fill(b, T.hover, "HIGHLIGHT")
+        b.mark = b:CreateTexture(nil, "ARTWORK")
+        b.mark:SetColorTexture(T.accent[1], T.accent[2], T.accent[3], 1)
+        b.mark:SetPoint("TOPLEFT"); b.mark:SetPoint("BOTTOMLEFT"); b.mark:SetWidth(3)
+        b.label = W.FS(b, 12, T.text)
+        b.label:SetPoint("LEFT", 9, 0)
+        b.label:SetPoint("RIGHT", -4, 0)
+        b:SetScript("OnClick", function(self) UI.Select(self.name) end)
+        b:Hide()
+        side.names[i] = b
+    end
+
+    side.empty = W.FS(side, 12, T.muted)
+    side.empty:SetPoint("TOPLEFT", 12, -64)
+    side.empty:SetPoint("RIGHT", -10, 0)
+    side.empty:SetWordWrap(true)
+    side.empty:SetText("None yet. Press Import to add one.")
+
+    side.more = W.FS(side, 11, T.dim)
+    side.more:SetPoint("BOTTOMLEFT", 12, 8)
+    side.more:SetText("More are saved: type the name.")
+    return side
+end
+
+-- Window ---------------------------------------------------------------------------------
+
+local function build()
+    local f = CreateFrame("Frame", "BBsWishListFrame", UIParent)
+    f:SetSize(WIDTH, HEIGHT)
+    f:SetFrameStrata("MEDIUM")
+    f:SetToplevel(true)
+    f:SetClampedToScreen(true)
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    W.Fill(f, T.bg)
+    W.Border(f)
+    f:Hide()
+    tinsert(UISpecialFrames, "BBsWishListFrame")
+
+    local pos = ns.db.window
+    if pos.point then
+        f:SetPoint(pos.point, UIParent, pos.relPoint or pos.point, pos.x or 0, pos.y or 0)
+    else
+        f:SetPoint("CENTER")
+    end
+
+    local title = CreateFrame("Frame", nil, f)
+    title:SetPoint("TOPLEFT", 1, -1)
+    title:SetPoint("TOPRIGHT", -1, -1)
+    title:SetHeight(28)
+    title:EnableMouse(true)
+    title:RegisterForDrag("LeftButton")
+    title:SetScript("OnDragStart", function() f:StartMoving() end)
+    title:SetScript("OnDragStop", function()
+        f:StopMovingOrSizing()
+        local point, _, relPoint, x, y = f:GetPoint(1)
+        pos.point, pos.relPoint, pos.x, pos.y = point, relPoint, x, y
+    end)
+    W.Fill(title, T.bar)
+    local text = W.FS(title, 14, T.accent)
+    text:SetPoint("LEFT", 10, 0)
+    text:SetText("BB's Wish List")
+    local version = W.FS(title, 11, T.dim)
+    version:SetPoint("LEFT", text, "RIGHT", 8, 0)
+    version:SetText(ns.VERSION)
+
+    local close = CreateFrame("Button", nil, title)
+    close:SetSize(28, 28)
+    close:SetPoint("RIGHT")
+    local x = W.FS(close, 16, T.muted)
+    x:SetPoint("CENTER")
+    x:SetText("×")
+    close:SetScript("OnEnter", function() x:SetTextColor(1, 1, 1) end)
+    close:SetScript("OnLeave", function() x:SetTextColor(T.muted[1], T.muted[2], T.muted[3]) end)
+    close:SetScript("OnClick", function() f:Hide() end)
+
+    f.side = buildSidebar(f)
+    f.detail = buildDetail(f)
+    f.panel = buildPanel(f)
+    return f
+end
+
+function UI.Refresh()
+    if not frame or not frame:IsShown() then return end
+    local forget = frame.detail.forget
+    if forget.armed ~= selected then
+        forget.armed = nil
+        forget.label:SetText("Forget")
+    end
+    refreshSidebar()
+    refreshDetail()
+end
+
+function UI.Show()
+    if not frame then frame = build() end
+    if not selected then
+        local me = C.PlayerKey()
+        selected = ns.db.settings.shoppingFor or (me and S.Find(me))
+    end
+    frame:Show()
+    UI.Refresh()
+end
+
+function UI.Toggle()
+    if frame and frame:IsShown() then frame:Hide() else UI.Show() end
+end
+
+-- Shows the window on a character (saved or not).
+function UI.Select(name)
+    name = S.CleanName(name)
+    if name == "" then return end
+    selected = S.Find(name) or name
+    if S.Get(selected) then ns.db.settings.shoppingFor = selected end
+    if frame then frame.panel:Hide() end
+    UI.Show()
+end
+
+UI.Open = UI.Select
+
+ns.Listen("SNAPSHOT_CHANGED", function() UI.Refresh() end)
+
+-- Item names arrive late for items the client hasn't seen: redraw once they do.
+local queued = false
+ns.On("GET_ITEM_INFO_RECEIVED", function()
+    if queued or not frame or not frame:IsShown() then return end
+    queued = true
+    C.After(0.3, function()
+        queued = false
+        UI.Refresh()
+    end)
+end)
