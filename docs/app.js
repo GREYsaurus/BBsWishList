@@ -26,6 +26,13 @@
     return days + (days === 1 ? " day ago" : " days ago");
   }
 
+  // Tells Wowhead's tooltip script (if it loaded) about the links that were just added.
+  function refreshTooltips() {
+    try {
+      if (window.$WowheadPower && window.$WowheadPower.refreshLinks) window.$WowheadPower.refreshLinks();
+    } catch (e) { /* tooltips are optional */ }
+  }
+
   function render(data) {
     $("charName").textContent = data.name;
     var line = "Level " + data.level + " " + [data.race, data.className].filter(Boolean).join(" ");
@@ -53,6 +60,12 @@
       a.rel = "noopener";
       a.textContent = it.name || "Item " + it.id;
       if (QUALITIES.indexOf(it.quality) >= 0) a.className = "q-" + it.quality;
+      // Extra details for the Wowhead tooltip: the enchant and the random suffix this copy has.
+      var details = [];
+      if (it.enchant) details.push("ench=" + Number(it.enchant));
+      if (it.suffix >= 10000) details.push("bonus=" + Number(it.suffix));
+      else if (it.suffix) details.push("rand=" + Number(it.suffix));
+      if (details.length) a.setAttribute("data-wowhead", details.join("&"));
       cell.appendChild(a);
       if (it.enchant) {
         var extra = document.createElement("span");
@@ -71,6 +84,7 @@
     });
     $("copied").textContent = "";
     result.hidden = false;
+    refreshTooltips();
   }
 
   form.addEventListener("submit", function (event) {
