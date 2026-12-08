@@ -1,0 +1,88 @@
+-- BB's Wish List: namespace, events, saved variables and the slash command.
+local ADDON, ns = ...
+
+ns.VERSION = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")) or "dev"
+if ns.VERSION:find("@", 1, true) then ns.VERSION = "dev" end
+
+ns.ACCENT_HEX = "e6a83a"
+local PREFIX = "|cff" .. ns.ACCENT_HEX .. "BB's Wish List|r: "
+
+function ns.Print(msg)
+    DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. tostring(msg))
+end
+
+-- Events ---------------------------------------------------------------------
+
+local frame = CreateFrame("Frame")
+ns.eventFrame = frame
+local handlers = {}
+
+function ns.On(event, fn)
+    if not handlers[event] then
+        handlers[event] = {}
+        -- pcall: registering an event this client doesn't have must not break loading
+        if not pcall(frame.RegisterEvent, frame, event) then return end
+    end
+    table.insert(handlers[event], fn)
+end
+
+frame:SetScript("OnEvent", function(_, event, ...)
+    local list = handlers[event]
+    if not list then return end
+    for i = 1, #list do
+        local ok, err = pcall(list[i], event, ...)
+        if not ok then geterrorhandler()(err) end
+    end
+end)
+
+-- Saved variables ------------------------------------------------------------
+
+ns.SCHEMA = 1
+
+local DEFAULTS = {
+    schema = 1,
+    characters = {},   -- ["First Surname"] = { snapshot = {...}, scale = "...", bought = {...} }
+    settings = {
+        shoppingFor = nil,          -- character key the tooltip and AH tab score for
+        tooltip = true,
+        tooltipSelf = true,         -- only used when Pawn isn't already showing it
+        levelsAhead = 0,            -- include items up to N levels above the character
+        sync = "friends",           -- "friends" (friends and guild), "all", "none"
+        minimap = { angle = 215, hide = false },
+    },
+    window = {},
+}
+
+local function fill(t, defaults)
+    for k, v in pairs(defaults) do
+        if t[k] == nil then
+            t[k] = type(v) == "table" and fill({}, v) or v
+        elseif type(v) == "table" and type(t[k]) == "table" and next(v) ~= nil then
+            fill(t[k], v)
+        end
+    end
+    return t
+end
+
+ns.On("ADDON_LOADED", function(_, name)
+    if name ~= ADDON then return end
+    if type(BBsWishListDB) ~= "table" then BBsWishListDB = {} end
+    if type(BBsWishListCharDB) ~= "table" then BBsWishListCharDB = {} end
+    ns.db = fill(BBsWishListDB, DEFAULTS)
+    ns.cdb = BBsWishListCharDB
+    ns.db.schema = ns.SCHEMA
+end)
+
+-- Slash command --------------------------------------------------------------
+
+SLASH_BBSWISHLIST1 = "/bbwl"
+SLASH_BBSWISHLIST2 = "/wishlist"
+SlashCmdList.BBSWISHLIST = function(msg)
+    local cmd = (msg or ""):match("^%s*(%S*)")
+    cmd = cmd and cmd:lower() or ""
+    if cmd == "version" then
+        ns.Print("version " .. ns.VERSION)
+    else
+        ns.Print("version " .. ns.VERSION .. ". Still being built: the Upgrade Finder window isn't in this version yet.")
+    end
+end

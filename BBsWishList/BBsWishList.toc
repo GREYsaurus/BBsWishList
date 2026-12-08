@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: BB's Wish List
+## Notes: Gear upgrade finder for WoW Forever: type a character's name and see which upgrades you can buy for them on the auction house.
+## Author: GREYsaurus
+## Version: 0.1.0
+## IconTexture: Interface\Icons\INV_Misc_Note_01
+## OptionalDeps: Pawn, Auctionator, TradeSkillMaster
+## SavedVariables: BBsWishListDB
+## SavedVariablesPerCharacter: BBsWishListCharDB
+## X-License: MIT
+## X-Website: https://github.com/GREYsaurus/BBsWishList
+## X-Discord: https://discord.gg/2e2tkJx5k5
+## Category: Equipment
+
+Core.lua
