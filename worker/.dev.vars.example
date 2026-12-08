@@ -1,0 +1,6 @@
+# Local development only. Copy to .dev.vars (gitignored) and fill in.
+# In production these are Worker secrets:
+#   npx wrangler secret put BLIZZARD_CLIENT_ID
+#   npx wrangler secret put BLIZZARD_CLIENT_SECRET
+BLIZZARD_CLIENT_ID=
+BLIZZARD_CLIENT_SECRET=

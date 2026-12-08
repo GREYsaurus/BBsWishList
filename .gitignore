@@ -1,0 +1,30 @@
+# Secrets and local config (never commit)
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+*.key
+*.pem
+
+# Cloudflare / Node
+.wrangler/
+node_modules/
+npm-debug.log*
+
+# WoW SavedVariables and logs
+SavedVariables/
+WTF/
+*.lua.bak
+*.log
+
+# Build output
+dist/
+
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+.claude/settings.local.json
