@@ -63,7 +63,6 @@ local DEFAULTS = {
     settings = {
         shoppingFor = nil,          -- character the window opens on
         levelsAhead = 0,            -- include items up to N levels above the character
-        maxAgeDays = 3,             -- ignore auction prices last seen longer ago than this
         sort = "slot",              -- "slot" (biggest per slot), "slotvalue" (best value per slot), "value" (all, cheapest per 1%)
         maxPrice = 0,               -- copper per item, 0 = no limit
         budget = 0,                 -- copper for the whole set, 0 = no limit

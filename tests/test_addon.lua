@@ -585,9 +585,52 @@ check(F.Status().text:find("hadn't loaded", 1, true) == nil, "nothing left unloa
 uncached[110] = 100000
 F.Start("Tessa Holt")
 eq(F.Status().state, "done", "a search with an item that never loads still finishes")
+check(F.Status().text:find("in the scan today", 1, true) ~= nil, "status names the scan: " .. F.Status().text)
 check(F.Status().text:find("1 items hadn't loaded", 1, true) ~= nil, "the unloaded item is reported")
 check(uncached[110] > 100000 - 10, "and it is not retried forever")
 uncached[110] = 0
+
+-- Only the latest scan counts. Auctionator stamps items with the day they were seen.
+local scanDay, scanAge = Pr.ScanDay()
+eq(scanDay, tonumber(TODAY), "latest scan day"); eq(scanAge, 0, "latest scan is today")
+eq(Pr.AgeText(0), "today", "age today"); eq(Pr.AgeText(1), "yesterday", "age yesterday"); eq(Pr.AgeText(4), "4 days ago", "age in days")
+-- The last full scan was 9 days ago; today only one item was looked up. The scan is still the old one,
+-- and both it and the item seen since are listed.
+local realDb = Auctionator.Database.db
+local oldScan = {}
+for key, data in pairs(realDb) do
+    oldScan[key] = type(data) == "table" and { m = data.m, h = data.h and next(data.h) and { [OLD] = data.m } or data.h } or data
+end
+oldScan["100"].h = { [OLD] = 60000, [TODAY] = 50000 }
+Auctionator.Database.db = oldScan
+scanDay, scanAge = Pr.ScanDay()
+eq(scanDay, tonumber(OLD), "a single lookup today is not taken for a scan"); eq(scanAge, 9, "scan age in days")
+F.Start("Tessa Holt")
+found = {}
+for _, row in ipairs(F.Rows()) do found[row.id] = row end
+check(found[100] ~= nil and found[106] ~= nil, "items from the old scan and the item seen since are listed")
+check(F.Status().text:find("in the scan 9 days ago", 1, true) ~= nil, "status gives the scan's age: " .. F.Status().text)
+-- A new full scan today that no longer has the ring: it sold, so it is gone from the list.
+local newScan = {}
+for key, data in pairs(oldScan) do
+    newScan[key] = type(data) == "table" and { m = data.m, h = data.h and next(data.h) and { [OLD] = data.m, [TODAY] = data.m } or data.h } or data
+end
+newScan["106"].h = { [OLD] = 4000 }
+Auctionator.Database.db = newScan
+eq(Pr.ScanDay(), tonumber(TODAY), "a new scan becomes the latest")
+F.Start("Tessa Holt")
+found = {}
+for _, row in ipairs(F.Rows()) do found[row.id] = row end
+eq(found[106], nil, "an item missing from the latest scan is not listed")
+check(found[100] ~= nil and found[104] ~= nil, "items in the latest scan are listed")
+-- No day information at all: nothing can be filtered, so everything priced is used.
+local undated = {}
+for key, data in pairs(realDb) do undated[key] = type(data) == "table" and { m = data.m } or data end
+Auctionator.Database.db = undated
+eq(Pr.ScanDay(), nil, "no scan day without history")
+F.Start("Tessa Holt")
+check(#F.Rows() > 0, "prices without a day are still used")
+Auctionator.Database.db = realDb
 
 -- Another scale gives other numbers, remembered per character.
 S.Entry("Tessa Holt").scale = "My tank"

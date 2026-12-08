@@ -76,11 +76,9 @@ end
 local function collect()
     local snapshot = job.entry.snapshot
     local seen, queue = {}, {}
-    local maxAge = ns.db.settings.maxAgeDays
     for _, source in ipairs(sources) do
         if not source.Available or source.Available(job.key) then
             source.Each(job.key, function(id, suffix, price, age)
-                if maxAge and age and age > maxAge then return end
                 local _, _, _, equipLoc, _, itemClass, subclass = C.GetItemInfoInstant(id)
                 if not equipLoc or not Sc.Usable(snapshot.class, snapshot.level, itemClass, subclass, equipLoc) then return end
                 local key = id .. ":" .. suffix .. ":" .. source.id
@@ -143,11 +141,12 @@ function step()
             return schedule(0.7)
         end
         job.ctx, job.unread = ctx, missing
+        job.scanAge = select(2, Pr.ScanDay())
         job.queue = collect()
         job.total = #job.queue
         job.phase, job.at, job.waiting, job.pass = "items", 1, {}, 1
         if job.total == 0 then
-            return finish(job.noSource or "No recent auction prices for gear this character can use. Scan the auction house with Auctionator first.")
+            return finish(job.noSource or "Nothing this character can use was in the latest Auctionator scan. Scan the auction house with Auctionator first.")
         end
     end
 
@@ -235,7 +234,7 @@ function F.Status()
         return { state = "running", text = text }
     end
     if job.message then return { state = "done", text = job.message } end
-    local parts = { #job.rows .. (#job.rows == 1 and " upgrade" or " upgrades") .. " from " .. job.total .. " priced items" }
+    local parts = { #job.rows .. (#job.rows == 1 and " upgrade" or " upgrades") .. " from " .. job.total .. " items in the scan " .. Pr.AgeText(job.scanAge) }
     if (job.unread or 0) > 0 then parts[#parts + 1] = job.unread .. " equipped items couldn't be read (counted as empty)" end
     if (job.skipped or 0) > 0 then parts[#parts + 1] = job.skipped .. " items hadn't loaded: press Find again" end
     return { state = "done", text = table.concat(parts, "  ·  ") }
@@ -246,10 +245,16 @@ function F.ClearValues()
     values = {}
 end
 
--- Source: the auction house, from Auctionator's scans.
+-- Source: the auction house, from Auctionator's most recent scan only, so the list is what was
+-- for sale then and not everything Auctionator has ever priced.
 F.RegisterSource({
     id = "ah",
     label = "Auction house",
     Available = function() return Pr.Available() end,
-    Each = function(_, emit) Pr.Each(emit) end,
+    Each = function(_, emit)
+        local scan = Pr.ScanDay()
+        Pr.Each(function(id, suffix, price, age, day)
+            if not scan or (day and day >= scan) then emit(id, suffix, price, age) end
+        end)
+    end,
 })

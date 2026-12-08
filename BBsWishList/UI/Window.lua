@@ -295,7 +295,6 @@ local function refreshUpgrades()
             row.gain:SetText(Sc.GainText(r))
             row.char:SetText(Sc.CharText(r))
             row.price:SetText(Pr.Money(r.price))
-            row.seen:SetText(Pr.AgeText(r.age))
             row.source:SetText(r.source == "ah" and "AH" or (r.sourceLabel or ""))
             row:Show()
         end
@@ -359,7 +358,7 @@ local function buildUpgrades(d)
 
     u.find = W.Button(u, "Find upgrades", 110, 20)
     u.find:SetPoint("TOPRIGHT", -14, 0)
-    u.find.tip = "Search the prices from your Auctionator scans. Nothing is scanned or bought."
+    u.find.tip = "Search what was for sale in your latest Auctionator scan. Nothing is scanned or bought."
     u.find:SetScript("OnClick", function()
         if selected then
             offset = 0
@@ -382,12 +381,9 @@ local function buildUpgrades(d)
     local e, le = numberBox(u, "Levels ahead", 0, 0, 34,
         function() return blank(st.levelsAhead) end, function(n) st.levelsAhead = math.min(F.MAX_AHEAD, math.floor(n)) end)
     le:ClearAllPoints(); le:SetPoint("LEFT", c, "RIGHT", 10, 0)
-    local g, lg = numberBox(u, "Seen (days)", 0, 0, 30,
-        function() return blank(st.maxAgeDays) end, function(n) st.maxAgeDays = n > 0 and math.floor(n) or 3 end)
-    lg:ClearAllPoints(); lg:SetPoint("LEFT", e, "RIGHT", 10, 0)
 
-    -- Columns: slot | item | vs. worn | character | price | seen | source
-    local cols = { slot = 14, item = 96, gain = -262, char = -190, price = -108, seen = -56, source = -22 }
+    -- Columns: slot | item | vs. worn | character | price | source
+    local cols = { slot = 14, item = 96, gain = -216, char = -144, price = -62, source = -22 }
     local function header(text, key, right)
         local h = W.FS(u, 10, T.dim)
         if right then
@@ -400,7 +396,7 @@ local function buildUpgrades(d)
     end
     header("SLOT", "slot"); header("ITEM", "item")
     header("VS. WORN", "gain", true); header("CHARACTER", "char", true)
-    header("PRICE", "price", true); header("SEEN", "seen", true); header("FROM", "source", true)
+    header("PRICE", "price", true); header("FROM", "source", true)
 
     u.rows = {}
     for i = 1, UP_ROWS do
@@ -413,7 +409,7 @@ local function buildUpgrades(d)
         row.slot:SetPoint("LEFT", 4, 0)
         row.item = W.FS(row, 12, T.text)
         row.item:SetPoint("LEFT", 86, 0)
-        row.item:SetPoint("RIGHT", -332, 0)
+        row.item:SetPoint("RIGHT", -286, 0)
         local function right(key, color)
             local fs = W.FS(row, 12, color)
             fs:SetPoint("RIGHT", cols[key] + 10, 0)
@@ -423,7 +419,6 @@ local function buildUpgrades(d)
         row.gain = right("gain", T.good)
         row.char = right("char", T.good)
         row.price = right("price", T.text)
-        row.seen = right("seen", T.muted)
         row.source = right("source", T.muted)
         row:SetScript("OnEnter", showItemTooltip)
         row:SetScript("OnLeave", hideTooltip)

@@ -46,8 +46,47 @@ local function suffixBonus(index)
     return bonusByIndex[index]
 end
 
--- Calls fn(itemID, suffix, price, ageDays) for every item Auctionator has a price for.
--- suffix is 0 or the suffix's bonus ID; ageDays is nil when the age is unknown.
+-- The last day (Auctionator's day number) an item was seen on, or nil.
+local function newestDay(data)
+    if type(data.h) ~= "table" then return nil end
+    local newest
+    for day in pairs(data.h) do
+        local d = tonumber(day)
+        if d and (not newest or d > newest) then newest = d end
+    end
+    return newest
+end
+
+-- The day of the most recent scan. Auctionator only records the day an item was seen, not the
+-- scan, so "the latest scan" means everything seen on that day or after it. A day counts as a
+-- scan when it saw at least a tenth of the items of the busiest day; searching for a few items
+-- in Auctionator also stamps them with today, and that must not hide the real scan.
+-- Returns day, ageDays; nil when no item has a day.
+Pr.SCAN_SHARE = 0.1
+function Pr.ScanDay()
+    local db = database()
+    if not db then return nil end
+    local counts, busiest = {}, 0
+    for key, data in pairs(db) do
+        if type(key) == "string" and type(data) == "table" then
+            local day = newestDay(data)
+            if day then
+                counts[day] = (counts[day] or 0) + 1
+                if counts[day] > busiest then busiest = counts[day] end
+            end
+        end
+    end
+    local scan
+    for day, count in pairs(counts) do
+        if count >= busiest * Pr.SCAN_SHARE and (not scan or day > scan) then scan = day end
+    end
+    if not scan then return nil end
+    local now = today()
+    return scan, now and math.max(0, now - scan) or nil
+end
+
+-- Calls fn(itemID, suffix, price, ageDays, day) for every item Auctionator has a price for.
+-- suffix is 0 or the suffix's bonus ID; ageDays and day are nil when unknown.
 -- Returns the number of entries visited.
 function Pr.Each(fn)
     local db = database()
@@ -63,17 +102,10 @@ function Pr.Each(fn)
                 suffix = id and suffixBonus(tonumber(index))
             end
             if id and suffix then
-                local age
-                if now and type(data.h) == "table" then
-                    local newest
-                    for day in pairs(data.h) do
-                        local d = tonumber(day)
-                        if d and (not newest or d > newest) then newest = d end
-                    end
-                    if newest then age = math.max(0, now - newest) end
-                end
+                local newest = newestDay(data)
+                local age = now and newest and math.max(0, now - newest) or nil
                 count = count + 1
-                fn(id, suffix, data.m, age)
+                fn(id, suffix, data.m, age, newest)
             end
         end
     end
@@ -118,8 +150,10 @@ function Pr.ParseMoney(text)
     return math.floor(total + 0.5)
 end
 
+-- "today", "yesterday", "3 days ago"
 function Pr.AgeText(days)
-    if not days then return "?" end
+    if not days then return "an unknown time ago" end
     if days == 0 then return "today" end
-    return days .. "d"
+    if days == 1 then return "yesterday" end
+    return days .. " days ago"
 end
