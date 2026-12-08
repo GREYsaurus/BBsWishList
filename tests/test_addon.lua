@@ -249,7 +249,7 @@ eq(s.slots[8].suffix, 845, "feet suffix")
 eq(s.slots[1].id, 7719, "head id")
 eq(Code.Encode(s), EXAMPLE, "encoder matches the website byte for byte")
 
--- A real code from the live website (Tessa Holt, level 31).
+-- A code as the live website produces it (level 31 warrior).
 local LIVE = "BBWL1:VGVzc2EgSG9sdDt1czsxOzMxOzI7MC8yMi8wOzE3OTY3MDY3NzE7dzsxOjc5MTUsMjoyODEyNjUsMzo3OTEzLDU6Mjg3MCw2OjI3MzAyMyw3OjI3MzY0Nyw4OjI3MzAyNSw5OjI3MDAzMiwxMDo0MjUzLDExOjY0MTQsMTI6MTc2OTQsMTU6NjM0MCwxNjozODUwLDE3OjE2ODg2LDE4OjI4NzA2NDsyNDM0"
 local live = Code.Decode(LIVE)
 check(live ~= nil, "decodes a live website code")
@@ -330,11 +330,11 @@ eq(S.Save(live, true), "saved", "forced import replaces it")
 eq(S.Get("Tessa Holt").source, "w", "replaced by the website snapshot")
 
 local other = Code.Decode(EXAMPLE)
-other.name = "sabrine grey"
+other.name = "sabrine vale"
 eq(S.Save(other), "saved", "saves another character")
 local names = S.List()
 eq(names[1], "Tessa Holt", "own character listed first")
-eq(names[2], "Sabrine Grey", "then others")
+eq(names[2], "Sabrine Vale", "then others")
 eq(S.AgeText({ time = now - 2 * 86400 }, now), "gear from 2 days ago", "age in days")
 eq(S.AgeText({ time = now - 3600 }, now), "gear from 1 hour ago", "age in hours")
 eq(S.AgeText({ time = now - 10 }, now), "gear from just now", "age just now")
@@ -347,16 +347,16 @@ slash("")
 check(BBsWishListFrame and BBsWishListFrame:IsShown(), "/bbwl opens the window")
 slash("")
 check(not BBsWishListFrame:IsShown(), "/bbwl again closes it")
-slash("sabrine grey")
+slash("sabrine vale")
 check(BBsWishListFrame:IsShown(), "/bbwl <name> opens the window")
-eq(BBsWishListDB.settings.shoppingFor, "Sabrine Grey", "selected character remembered")
+eq(BBsWishListDB.settings.shoppingFor, "Sabrine Vale", "selected character remembered")
 slash("export")
 slash("import")
 slash("help")
 slash("version")
 check(#printed > 0, "slash commands print")
-S.Delete("Sabrine Grey")
-eq(S.Get("Sabrine Grey"), nil, "delete removes the snapshot")
+S.Delete("Sabrine Vale")
+eq(S.Get("Sabrine Vale"), nil, "delete removes the snapshot")
 eq(BBsWishListDB.settings.shoppingFor, nil, "delete clears the selection")
 fire("GET_ITEM_INFO_RECEIVED", 1, true)
 
