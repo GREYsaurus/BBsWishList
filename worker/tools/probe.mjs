@@ -1,7 +1,5 @@
-// asks the Blizzard API for a Forever character and prints the shape of the responses
-// credentials come from worker/.dev.vars (gitignored) or the environment, never printed and neither is the token
-//   node worker/tools/probe.mjs "Tessa Holt" us
-//   node worker/tools/probe.mjs "Tessa Holt" us --full     (dump full JSON to worker/.wrangler/probe/)
+// prints what the Blizzard API returns for a character: node worker/tools/probe.mjs "Tessa Holt" us [--full]
+// credentials from worker/.dev.vars or the environment, never printed
 
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

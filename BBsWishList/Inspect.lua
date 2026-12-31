@@ -1,5 +1,4 @@
--- reads another player's gear by inspecting them, they have to be close by
--- Inspect.Start("target") asks, the answer comes with INSPECT_READY and gets saved as their snapshot
+-- reads another player's gear by inspecting them, they have to be close by. comes in with INSPECT_READY
 -- not tried in combat, the data can be unreadable then
 local _, ns = ...
 local C, S, Code = ns.C, ns.Snapshots, ns.Code

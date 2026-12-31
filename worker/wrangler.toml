@@ -13,6 +13,4 @@ name = "LOOKUP_LIMITER"
 namespace_id = "1001"
 simple = { limit = 20, period = 60 }
 
-# Secrets (not stored here):
-#   npx wrangler secret put BLIZZARD_CLIENT_ID
-#   npx wrangler secret put BLIZZARD_CLIENT_SECRET
+# secrets, set with npx wrangler secret put: BLIZZARD_CLIENT_ID, BLIZZARD_CLIENT_SECRET

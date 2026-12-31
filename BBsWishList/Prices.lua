@@ -1,9 +1,5 @@
--- auction prices from Auctionator's scans, this addon never touches the auction house itself
--- hacky: Auctionator's public API can price an item but can't list what it has seen, so I read its price table in memory
--- (Auctionator.Database.db):
---   db[key] = { m = last lowest buyout (copper), h = { [day] = price }, ... }
---   key = "<itemID>", or "gr:<itemID>:<suffix index>" for random-suffix gear on Forever
--- if that ever changes, Available() turns false and the window says so
+-- auction prices from Auctionator's scans. hacky: reads its price table in memory (Auctionator.Database.db)
+-- db[key] = { m = lowest buyout, h = { [day] = price } }, key = "<itemID>" or "gr:<itemID>:<suffix index>"
 local _, ns = ...
 
 local Pr = {}
@@ -54,10 +50,8 @@ local function newestDay(data)
     return newest
 end
 
--- the day of the most recent scan: day, ageDays, or nil when no item has a day
--- Auctionator only stores the day an item was seen, not the scan. searching for a few items also stamps them with today,
--- which must not hide the real scan. so a day only counts as a scan when it saw a tenth of the busiest day's items
--- the tenth is a guess that works
+-- the day of the last scan: day, ageDays, or nil
+-- Auctionator stamps single searches too, so a day needs a tenth of the busiest day's items. a guess, but it works
 Pr.SCAN_SHARE = 0.1
 function Pr.ScanDay()
     local db = database()
@@ -81,9 +75,7 @@ function Pr.ScanDay()
     return scan, now and math.max(0, now - scan) or nil
 end
 
--- Calls fn(itemID, suffix, price, ageDays, day) for every item Auctionator has a price for.
--- suffix is 0 or the suffix's bonus ID; ageDays and day are nil when unknown.
--- Returns the number of entries visited.
+-- calls fn(itemID, suffix, price, ageDays, day) for every priced item, gives the count. suffix is 0 or the bonus ID
 function Pr.Each(fn)
     local db = database()
     if not db then return 0 end

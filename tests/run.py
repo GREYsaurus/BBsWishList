@@ -1,7 +1,4 @@
-"""Offline tests for the addon. Needs lupa (pip install lupa); runs the game's Lua version, 5.1.
-
-    python tests/run.py
-"""
+"""offline tests, needs lupa: python tests/run.py"""
 import pathlib
 import re
 import sys

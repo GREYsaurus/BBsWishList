@@ -1,8 +1,5 @@
--- Pawn does the scoring. it normally compares with the gear of the character I'm playing, so I only ask it for one
--- item's value on one scale and compare with the saved gear myself (Scoring.lua)
--- Pawn functions I use (Pawn 2.14.12, Pawn.lua), check these if a Pawn update breaks something:
---   PawnIsReady, PawnGetAllScalesEx, PawnDoesScaleExist, PawnGetScaleLocalizedName,
---   PawnGetProviderScaleName, PawnGetItemData, PawnGetSingleValueFromItem
+-- Pawn normally compares with my own gear, so I only ask it for one item's value and compare myself (Scoring.lua)
+-- written against Pawn 2.14.12, check the Pawn functions in here if an update breaks something
 local _, ns = ...
 local Code = ns.Code
 

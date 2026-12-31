@@ -1,7 +1,5 @@
--- who can use what, and how an item compares with a character's saved gear. no game API, so tests/ can run it offline
--- same as Pawn: unenchanted values, rings / trinkets / one-handers against the weaker of the two slots, gain is
--- (new - old) / old
--- not like Pawn: a two-hander is also compared with a main hand + off hand pair, against their sum
+-- how an item compares with the saved gear, same as Pawn. no game API, so tests/ can run it offline
+-- not like Pawn: a two-hander is also compared with main hand + off hand together
 local _, ns = ...
 
 local Sc = {}
@@ -82,9 +80,7 @@ function Sc.Usable(class, level, itemClass, subclass, equipLoc)
     return false
 end
 
--- ctx: { class, level,
---        items = { [slot] = { id, suffix, value, equipLoc } },   -- the saved gear, valued
---        total = sum of the values }
+-- items = { [slot] = { id, suffix, value, equipLoc } }, total = sum of the values
 function Sc.Context(class, level, items)
     local total = 0
     for _, it in pairs(items) do total = total + (it.value or 0) end
@@ -115,11 +111,8 @@ local function outcome(ctx, cand, slot, old, empty)
     return r
 end
 
--- cand: { id, suffix, equipLoc, value }
--- nil when it isn't an upgrade, or:
---   { slot, kind = "upgrade" | "big" | "empty", gain = fraction vs. the replaced item (nil for "empty"),
---     char = fraction of the whole character's gear value, delta,
---     pair = true when a two-hander replaces a main hand + off hand pair }
+-- cand: { id, suffix, equipLoc, value }. nil when it isn't an upgrade
+-- gain is vs the replaced item (nil for "empty"), char is vs the whole character, pair = two-hander replacing both hands
 function Sc.Compare(ctx, cand)
     local slots = Sc.SLOTS[cand.equipLoc]
     if not slots or not cand.value or cand.value <= 0 then return nil end
@@ -203,11 +196,8 @@ local function byValue(a, b)
     return a.delta > b.delta
 end
 
--- mode "slot": the best upgrade for each slot, biggest first
--- mode "slotvalue": the cheapest upgrade per 1% for each slot, best value first
--- mode "value": every upgrade, cheapest per 1% first
--- with f.budget, picks in best-value order until the money is gone (one per slot) and drops the rest
--- gives rows, totalCost
+-- "slot": best per slot. "slotvalue": cheapest per 1% per slot. "value": all, cheapest per 1% first
+-- with f.budget it picks best value first until the money is gone. gives rows, totalCost
 function Sc.View(rows, mode, f)
     local list = {}
     for i = 1, #rows do

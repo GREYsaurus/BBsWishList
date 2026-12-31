@@ -1,8 +1,5 @@
-// looks up a WoW Forever character on the Blizzard API and returns only what an import code needs (class, level, spec,
-// equipped items)
-// secrets (set with `wrangler secret put`, never in the repo): BLIZZARD_CLIENT_ID, BLIZZARD_CLIENT_SECRET
-// vars (wrangler.toml): ALLOWED_ORIGINS, comma-separated list of origins allowed by CORS
-// GET /character?name=First%20Surname&region=us
+// looks up a Forever character on the Blizzard API: GET /character?name=First%20Surname&region=us
+// secrets go in with `wrangler secret put`, never in the repo. ALLOWED_ORIGINS is in wrangler.toml
 
 const REGIONS = { us: "https://us.api.blizzard.com", eu: "https://eu.api.blizzard.com" };
 const LOOKUP_TTL = 600; // seconds a character lookup is cached

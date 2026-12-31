@@ -1,11 +1,5 @@
--- finds upgrades for a saved character from every registered item source
--- spread over frames so the game doesn't stall. listen for "FINDER_CHANGED", then read Finder.Rows() / Status()
--- quest, dungeon, crafted and vendor items could get their own source later, like this:
---   Finder.RegisterSource({
---     id = "ah", label = "Auction house",
---     Available = function(key) return true end,          -- key: the character being scored
---     Each = function(key, emit) emit(itemID, suffix, price, ageDays) end,
---   })
+-- finds upgrades for a saved character, spread over frames so the game doesn't stall
+-- listen for "FINDER_CHANGED", then read Finder.Rows() / Status(). new item sources go in with Finder.RegisterSource
 local _, ns = ...
 local C, S, Sc, P, Pr = ns.C, ns.Snapshots, ns.Scoring, ns.Pawn, ns.Prices
 

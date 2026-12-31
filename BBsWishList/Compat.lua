@@ -1,7 +1,5 @@
--- API differences on the WoW Forever client (modern engine, classic rules):
---   item functions are under C_Item, the old globals (GetItemInfo, GetItemCount) are gone
---   characters have a first name and a surname, no realm: "Tessa Holt"
---   some returns are "secret" in combat or instances, check issecretvalue() before comparing or doing maths on them
+-- WoW Forever API: item functions are under C_Item. characters have a first name and surname, no realm
+-- careful: some returns are "secret" in combat or instances, check issecretvalue() before using them
 local _, ns = ...
 
 local C = {}

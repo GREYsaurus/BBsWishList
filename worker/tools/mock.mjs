@@ -1,8 +1,5 @@
-// local preview without Blizzard credentials: serves ../docs and a fake /character endpoint, made up data through the
-// real normalize()
-//   node worker/tools/mock.mjs [port]
-// names: anything gives a level 42 Fury warrior, first name "Nobody" -> not found, "Tiny" -> under level 10,
-// "Stale" -> no gear yet
+// local preview without Blizzard credentials: node worker/tools/mock.mjs [port]
+// first name "Nobody" -> not found, "Tiny" -> under level 10, "Stale" -> no gear, anything else a level 42 warrior
 
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
