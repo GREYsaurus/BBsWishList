@@ -41,10 +41,18 @@ function W.Border(frame, color)
         t:SetColorTexture(color[1], color[2], color[3], color[4] or 1)
         edges[i] = t
     end
-    edges[1]:SetPoint("TOPLEFT"); edges[1]:SetPoint("TOPRIGHT"); edges[1]:SetHeight(1)
-    edges[2]:SetPoint("BOTTOMLEFT"); edges[2]:SetPoint("BOTTOMRIGHT"); edges[2]:SetHeight(1)
-    edges[3]:SetPoint("TOPLEFT"); edges[3]:SetPoint("BOTTOMLEFT"); edges[3]:SetWidth(1)
-    edges[4]:SetPoint("TOPRIGHT"); edges[4]:SetPoint("BOTTOMRIGHT"); edges[4]:SetWidth(1)
+    edges[1]:SetPoint("TOPLEFT")
+    edges[1]:SetPoint("TOPRIGHT")
+    edges[1]:SetHeight(1)
+    edges[2]:SetPoint("BOTTOMLEFT")
+    edges[2]:SetPoint("BOTTOMRIGHT")
+    edges[2]:SetHeight(1)
+    edges[3]:SetPoint("TOPLEFT")
+    edges[3]:SetPoint("BOTTOMLEFT")
+    edges[3]:SetWidth(1)
+    edges[4]:SetPoint("TOPRIGHT")
+    edges[4]:SetPoint("BOTTOMRIGHT")
+    edges[4]:SetWidth(1)
     frame.edges = edges
     return edges
 end

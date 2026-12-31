@@ -1,7 +1,6 @@
--- BB's Wish List: finds upgrades for a saved character from every registered item source.
--- Work is spread over frames; listen for "FINDER_CHANGED" and read Finder.Rows() / Status().
---
--- Item sources are pluggable, so quest, dungeon, crafted and vendor tables can be added later:
+-- finds upgrades for a saved character from every registered item source
+-- spread over frames so the game doesn't stall. listen for "FINDER_CHANGED", then read Finder.Rows() / Status()
+-- quest, dungeon, crafted and vendor items could get their own source later, like this:
 --   Finder.RegisterSource({
 --     id = "ah", label = "Auction house",
 --     Available = function(key) return true end,          -- key: the character being scored

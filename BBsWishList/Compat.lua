@@ -1,8 +1,7 @@
--- BB's Wish List: API compatibility for the WoW Forever client (modern engine, classic rules).
---   * Item functions live under C_Item; the old globals (GetItemInfo, GetItemCount) are gone.
---   * Characters have a first name and a surname and no realm: "Tessa Holt".
---   * "Secret values": some returns are opaque in combat or instances. Check with
---     issecretvalue() before comparing or doing maths on anything from a restricted API.
+-- API differences on the WoW Forever client (modern engine, classic rules):
+--   item functions are under C_Item, the old globals (GetItemInfo, GetItemCount) are gone
+--   characters have a first name and a surname, no realm: "Tessa Holt"
+--   some returns are "secret" in combat or instances, check issecretvalue() before comparing or doing maths on them
 local _, ns = ...
 
 local C = {}
@@ -59,5 +58,9 @@ function C.Region()
 end
 
 function C.After(seconds, fn)
-    if C_Timer and C_Timer.After then C_Timer.After(seconds, fn) else fn() end
+    if C_Timer and C_Timer.After then
+        C_Timer.After(seconds, fn)
+    else
+        fn()
+    end
 end

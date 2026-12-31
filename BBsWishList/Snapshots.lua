@@ -21,7 +21,7 @@ local TREE_GROUPS = {
     [11] = { 11328, 11347, 11340 },
 }
 
--- Names --------------------------------------------------------------------------
+-- Names
 
 -- "tessa   holt" -> "Tessa Holt" (only ASCII letters are re-cased; others are kept as typed).
 function S.CleanName(text)
@@ -65,7 +65,7 @@ function S.List()
     return names
 end
 
--- Saving -------------------------------------------------------------------------
+-- Saving
 
 -- Stores a snapshot as that character's latest. Returns "saved", or "older" when the one
 -- already saved is newer (pass force to replace it anyway).
@@ -100,8 +100,10 @@ function S.AgeText(snapshot, now)
     if t <= 0 then return "gear of unknown age" end
     local d = math.max(0, (now or time()) - t)
     local text
-    if d < 90 then text = "just now"
-    elseif d < 3600 then text = math.floor(d / 60 + 0.5) .. " min ago"
+    if d < 90 then
+        text = "just now"
+    elseif d < 3600 then
+        text = math.floor(d / 60 + 0.5) .. " min ago"
     elseif d < 86400 then
         local h = math.floor(d / 3600 + 0.5)
         text = h .. (h == 1 and " hour ago" or " hours ago")
@@ -120,7 +122,7 @@ function S.SpecText(snapshot)
     return spec or "no spec detected"
 end
 
--- Your own character -------------------------------------------------------------
+-- Your own character
 
 -- "item:7915:1900:0:0:0:0:845:..." -> id, suffix, enchant
 function S.ParseItemLink(link)

@@ -71,7 +71,11 @@ local function create()
     place()
 
     b:SetScript("OnClick", function(_, which)
-        if which == "RightButton" then UI.ShowImport() else UI.Toggle() end
+        if which == "RightButton" then
+            UI.ShowImport()
+        else
+            UI.Toggle()
+        end
     end)
     b:SetScript("OnEnter", showTip)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)

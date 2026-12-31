@@ -1,7 +1,5 @@
-// Probe the Blizzard API for a WoW Forever character and print the response shapes.
-// Reads BLIZZARD_CLIENT_ID / BLIZZARD_CLIENT_SECRET from worker/.dev.vars (gitignored)
-// or from the environment. Never prints the credentials or the token.
-//
+// asks the Blizzard API for a Forever character and prints the shape of the responses
+// credentials come from worker/.dev.vars (gitignored) or the environment, never printed and neither is the token
 //   node worker/tools/probe.mjs "Tessa Holt" us
 //   node worker/tools/probe.mjs "Tessa Holt" us --full     (dump full JSON to worker/.wrangler/probe/)
 

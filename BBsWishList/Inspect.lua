@@ -1,7 +1,6 @@
--- BB's Wish List: reads another player's gear by inspecting them (they must be close by).
---   Inspect.Start("target") asks the game for the unit's gear; the answer arrives with
---   INSPECT_READY and is saved as that character's snapshot.
--- Nothing here is protected, but inspect data can be unreadable in combat, so it isn't tried then.
+-- reads another player's gear by inspecting them, they have to be close by
+-- Inspect.Start("target") asks, the answer comes with INSPECT_READY and gets saved as their snapshot
+-- not tried in combat, the data can be unreadable then
 local _, ns = ...
 local C, S, Code = ns.C, ns.Snapshots, ns.Code
 

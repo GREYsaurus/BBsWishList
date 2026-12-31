@@ -1,8 +1,6 @@
--- BB's Wish List: Pawn as the scoring source. Pawn normally compares against the gear of
--- the character you are playing; here it is only asked for one item's value on one named
--- scale, and the comparison with someone else's saved gear is done in Scoring.lua.
---
--- Pawn functions used (Pawn 2.14.12, Pawn.lua):
+-- Pawn does the scoring. it normally compares with the gear of the character I'm playing, so I only ask it for one
+-- item's value on one scale and compare with the saved gear myself (Scoring.lua)
+-- Pawn functions I use (Pawn 2.14.12, Pawn.lua), check these if a Pawn update breaks something:
 --   PawnIsReady, PawnGetAllScalesEx, PawnDoesScaleExist, PawnGetScaleLocalizedName,
 --   PawnGetProviderScaleName, PawnGetItemData, PawnGetSingleValueFromItem
 local _, ns = ...

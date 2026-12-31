@@ -1,6 +1,4 @@
--- BB's Wish List: the main window. Type a name or pick a saved character on the left.
--- The right side shows their cheap upgrades (from Auctionator's scans) or their saved gear,
--- with Import / Export / Refresh.
+-- the main window. type a name or pick a saved character on the left, their upgrades or saved gear show on the right
 local _, ns = ...
 local C, Code, S = ns.C, ns.Code, ns.Snapshots
 local Sc, P, Pr, F = ns.Scoring, ns.Pawn, ns.Prices, ns.Finder
@@ -48,7 +46,7 @@ local function hideTooltip()
     GameTooltip:Hide()
 end
 
--- Paste / copy panel ---------------------------------------------------------------
+-- Paste / copy panel
 
 local function buildPanel(parent)
     local p = CreateFrame("Frame", nil, parent)
@@ -175,7 +173,7 @@ function UI.ShowExport()
     p.box:HighlightText()
 end
 
--- Scale menu -------------------------------------------------------------------------
+-- Scale menu
 
 local menu
 
@@ -242,7 +240,7 @@ local function showScaleMenu(anchor)
     menu:Show()
 end
 
--- Upgrades view ----------------------------------------------------------------------
+-- Upgrades view
 
 local function filters(snapshot)
     local st = ns.db.settings
@@ -320,7 +318,11 @@ local function numberBox(parent, label, x, y, width, get, apply, parse)
     box:SetMaxLetters(parse and 16 or 7)
     local function commit(self)
         local n
-        if parse then n = parse(self:GetText()) else n = tonumber(self:GetText()) or 0 end
+        if parse then
+            n = parse(self:GetText())
+        else
+            n = tonumber(self:GetText()) or 0
+        end
         if n then apply(n > 0 and n or 0) end
         self:SetText(get())
         offset = 0
@@ -373,14 +375,18 @@ local function buildUpgrades(d)
         function() return Pr.MoneyExact(st.maxPrice) end, function(n) st.maxPrice = n end, Pr.ParseMoney)
     local b, lb = numberBox(u, "Budget", 0, 0, 74,
         function() return Pr.MoneyExact(st.budget) end, function(n) st.budget = n end, Pr.ParseMoney)
-    lb:ClearAllPoints(); lb:SetPoint("LEFT", a, "RIGHT", 10, 0)
-    a.hint:SetText("no limit"); b.hint:SetText("no limit")
+    lb:ClearAllPoints()
+    lb:SetPoint("LEFT", a, "RIGHT", 10, 0)
+    a.hint:SetText("no limit")
+    b.hint:SetText("no limit")
     local c, lc = numberBox(u, "Min gain %", 0, 0, 40,
         function() return blank(st.minGain) end, function(n) st.minGain = n end)
-    lc:ClearAllPoints(); lc:SetPoint("LEFT", b, "RIGHT", 10, 0)
+    lc:ClearAllPoints()
+    lc:SetPoint("LEFT", b, "RIGHT", 10, 0)
     local e, le = numberBox(u, "Levels ahead", 0, 0, 34,
         function() return blank(st.levelsAhead) end, function(n) st.levelsAhead = math.min(F.MAX_AHEAD, math.floor(n)) end)
-    le:ClearAllPoints(); le:SetPoint("LEFT", c, "RIGHT", 10, 0)
+    le:ClearAllPoints()
+    le:SetPoint("LEFT", c, "RIGHT", 10, 0)
 
     -- Columns: slot | item | vs. worn | character | price | source
     local cols = { slot = 14, item = 96, gain = -216, char = -144, price = -62, source = -22 }
@@ -394,9 +400,12 @@ local function buildUpgrades(d)
         end
         h:SetText(text)
     end
-    header("SLOT", "slot"); header("ITEM", "item")
-    header("VS. WORN", "gain", true); header("CHARACTER", "char", true)
-    header("PRICE", "price", true); header("FROM", "source", true)
+    header("SLOT", "slot")
+    header("ITEM", "item")
+    header("VS. WORN", "gain", true)
+    header("CHARACTER", "char", true)
+    header("PRICE", "price", true)
+    header("FROM", "source", true)
 
     u.rows = {}
     for i = 1, UP_ROWS do
@@ -447,7 +456,7 @@ local function buildUpgrades(d)
     return u
 end
 
--- Gear view ----------------------------------------------------------------------------
+-- Gear view
 
 local function refreshGear(snapshot)
     local g = frame.detail.gear
@@ -500,7 +509,7 @@ local function buildGear(d)
     return g
 end
 
--- Detail (right side) --------------------------------------------------------------
+-- Detail (right side)
 
 local function refreshDetail()
     local d = frame.detail
@@ -544,7 +553,11 @@ local function refreshDetail()
     d.tabUp.label:SetTextColor(a[1], a[2], a[3])
     d.tabGear.label:SetTextColor(b[1], b[2], b[3])
 
-    if view == "gear" then refreshGear(snapshot) else refreshUpgrades() end
+    if view == "gear" then
+        refreshGear(snapshot)
+    else
+        refreshUpgrades()
+    end
 end
 
 local function buildDetail(parent)
@@ -610,17 +623,23 @@ local function buildDetail(parent)
 
     d.tabUp = W.Button(d, "Upgrades", 80, 20)
     d.tabUp:SetPoint("TOPLEFT", 14, -106)
-    d.tabUp:SetScript("OnClick", function() view = "upgrades"; UI.Refresh() end)
+    d.tabUp:SetScript("OnClick", function()
+        view = "upgrades"
+        UI.Refresh()
+    end)
     d.tabGear = W.Button(d, "Gear", 60, 20)
     d.tabGear:SetPoint("LEFT", d.tabUp, "RIGHT", 6, 0)
-    d.tabGear:SetScript("OnClick", function() view = "gear"; UI.Refresh() end)
+    d.tabGear:SetScript("OnClick", function()
+        view = "gear"
+        UI.Refresh()
+    end)
 
     d.up = buildUpgrades(d)
     d.gear = buildGear(d)
     return d
 end
 
--- Sidebar (left side) ------------------------------------------------------------------
+-- Sidebar (left side)
 
 local function refreshSidebar()
     local side = frame.side
@@ -654,7 +673,9 @@ local function buildSidebar(parent)
     W.Fill(side, T.bar)
     local rule = side:CreateTexture(nil, "BORDER")
     rule:SetColorTexture(T.border[1], T.border[2], T.border[3], T.border[4])
-    rule:SetPoint("TOPRIGHT"); rule:SetPoint("BOTTOMRIGHT"); rule:SetWidth(1)
+    rule:SetPoint("TOPRIGHT")
+    rule:SetPoint("BOTTOMRIGHT")
+    rule:SetWidth(1)
 
     side.input = W.Input(side, SIDE - 20, 24, "Type a name")
     side.input:SetPoint("TOPLEFT", 10, -12)
@@ -680,7 +701,9 @@ local function buildSidebar(parent)
         W.Fill(b, T.hover, "HIGHLIGHT")
         b.mark = b:CreateTexture(nil, "ARTWORK")
         b.mark:SetColorTexture(T.accent[1], T.accent[2], T.accent[3], 1)
-        b.mark:SetPoint("TOPLEFT"); b.mark:SetPoint("BOTTOMLEFT"); b.mark:SetWidth(3)
+        b.mark:SetPoint("TOPLEFT")
+        b.mark:SetPoint("BOTTOMLEFT")
+        b.mark:SetWidth(3)
         b.label = W.FS(b, 12, T.text)
         b.label:SetPoint("LEFT", 9, 0)
         b.label:SetPoint("RIGHT", -4, 0)
@@ -701,7 +724,7 @@ local function buildSidebar(parent)
     return side
 end
 
--- Window ---------------------------------------------------------------------------------
+-- Window
 
 local function build()
     local f = CreateFrame("Frame", "BBsWishListFrame", UIParent)
@@ -753,7 +776,9 @@ local function build()
     close:SetScript("OnLeave", function() x:SetTextColor(T.muted[1], T.muted[2], T.muted[3]) end)
     close:SetScript("OnClick", function() f:Hide() end)
 
-    f:SetScript("OnHide", function() if menu then menu:Hide() end end)
+    f:SetScript("OnHide", function()
+        if menu then menu:Hide() end
+    end)
 
     frame = f
     f.side = buildSidebar(f)
@@ -784,7 +809,11 @@ function UI.Show()
 end
 
 function UI.Toggle()
-    if frame and frame:IsShown() then frame:Hide() else UI.Show() end
+    if frame and frame:IsShown() then
+        frame:Hide()
+    else
+        UI.Show()
+    end
 end
 
 -- Inspects your target, then shows the window on them.

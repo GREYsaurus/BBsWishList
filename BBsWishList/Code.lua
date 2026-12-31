@@ -1,5 +1,5 @@
--- BB's Wish List: import codes (format BBWL1, see FORMAT.md) and /simc text.
--- Pure Lua 5.1, no game API: tested offline in tests/.
+-- import codes (format BBWL1, see FORMAT.md) and /simc text
+-- no game API in here, so tests/ can run it offline
 local _, ns = ...
 
 local Code = {}
@@ -35,7 +35,7 @@ Code.ERRORS = {
     ["empty"] = "Paste an import code or /simc text first.",
 }
 
--- Base64 ---------------------------------------------------------------------
+-- Base64
 
 local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 local B64_VALUE = {}
@@ -101,7 +101,7 @@ local function split(text, sep)
     end
 end
 
--- Encode / decode ----------------------------------------------------------------
+-- Encode / decode
 
 -- snapshot: { name, region, class, level, spec, talents = "a/b/c", time, source,
 --             slots = { [slotId] = { id, suffix, enchant } } }
@@ -167,7 +167,7 @@ function Code.Decode(code)
     }
 end
 
--- /simc text -----------------------------------------------------------------------
+-- /simc text
 
 local SIMC_SLOTS = {
     head = 1, neck = 2, shoulder = 3, shoulders = 3, chest = 5, waist = 6, legs = 7, feet = 8,

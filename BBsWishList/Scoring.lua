@@ -1,10 +1,7 @@
--- BB's Wish List: who can use what, and how a candidate item compares with a character's
--- saved gear. Pure Lua, no game API: tested offline in tests/.
---
--- Values come from elsewhere (Pawn, or built-in weights). Like Pawn, both sides of a
--- comparison use the unenchanted value, rings / trinkets / one-hand weapons compare with the
--- weaker of the two slots, and the gain is (new - old) / old. Unlike Pawn, a two-hander is
--- also compared with a main hand + off hand pair (against the pair's sum).
+-- who can use what, and how an item compares with a character's saved gear. no game API, so tests/ can run it offline
+-- same as Pawn: unenchanted values, rings / trinkets / one-handers against the weaker of the two slots, gain is
+-- (new - old) / old
+-- not like Pawn: a two-hander is also compared with a main hand + off hand pair, against their sum
 local _, ns = ...
 
 local Sc = {}
@@ -119,10 +116,10 @@ local function outcome(ctx, cand, slot, old, empty)
 end
 
 -- cand: { id, suffix, equipLoc, value }
--- Returns nil when it isn't an upgrade, or:
---   { slot, kind = "upgrade" | "big" | "empty", gain = fraction vs. the replaced item (nil for
---     "empty"), char = fraction of the whole character's gear value, delta, pair = true when a
---     two-hander replaces a main hand + off hand pair }
+-- nil when it isn't an upgrade, or:
+--   { slot, kind = "upgrade" | "big" | "empty", gain = fraction vs. the replaced item (nil for "empty"),
+--     char = fraction of the whole character's gear value, delta,
+--     pair = true when a two-hander replaces a main hand + off hand pair }
 function Sc.Compare(ctx, cand)
     local slots = Sc.SLOTS[cand.equipLoc]
     if not slots or not cand.value or cand.value <= 0 then return nil end
@@ -174,7 +171,7 @@ function Sc.CharText(r)
     return string.format("+%.1f%%", r.char * 100)
 end
 
--- Views ----------------------------------------------------------------------------------
+-- Views
 
 -- filters: { maxPrice, minGain (fraction vs. replaced item), slot, minLevel, maxLevel, level (the
 --            character's), levelsAhead }
@@ -206,11 +203,11 @@ local function byValue(a, b)
     return a.delta > b.delta
 end
 
--- mode "slot": the best upgrade for each slot, biggest first.
--- mode "slotvalue": the cheapest upgrade per 1% for each slot, best value first.
--- mode "value": every upgrade, cheapest per 1% first.
--- With f.budget, rows are then picked in best-value order until the budget is spent
--- (one per slot); the rest are dropped. Returns rows, totalCost.
+-- mode "slot": the best upgrade for each slot, biggest first
+-- mode "slotvalue": the cheapest upgrade per 1% for each slot, best value first
+-- mode "value": every upgrade, cheapest per 1% first
+-- with f.budget, picks in best-value order until the money is gone (one per slot) and drops the rest
+-- gives rows, totalCost
 function Sc.View(rows, mode, f)
     local list = {}
     for i = 1, #rows do

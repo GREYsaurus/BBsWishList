@@ -1,11 +1,7 @@
-// BB's Wish List worker: looks up a WoW Forever character on the Blizzard API and
-// returns only what an import code needs (class, level, spec, equipped items).
-//
-// Secrets (set with `wrangler secret put`, never in the repo):
-//   BLIZZARD_CLIENT_ID, BLIZZARD_CLIENT_SECRET
-// Vars (wrangler.toml):
-//   ALLOWED_ORIGINS  comma-separated list of origins allowed by CORS
-//
+// looks up a WoW Forever character on the Blizzard API and returns only what an import code needs (class, level, spec,
+// equipped items)
+// secrets (set with `wrangler secret put`, never in the repo): BLIZZARD_CLIENT_ID, BLIZZARD_CLIENT_SECRET
+// vars (wrangler.toml): ALLOWED_ORIGINS, comma-separated list of origins allowed by CORS
 // GET /character?name=First%20Surname&region=us
 
 const REGIONS = { us: "https://us.api.blizzard.com", eu: "https://eu.api.blizzard.com" };
@@ -52,7 +48,7 @@ class LookupError extends Error {
   }
 }
 
-// --- Input -------------------------------------------------------------------
+// Input
 
 // "Tessa Holt" -> { first: "Tessa", last: "Holt", slug: "tessa-holt" }
 export function parseName(input) {
@@ -62,7 +58,7 @@ export function parseName(input) {
   return { first: parts[0], last: parts[1], slug: parts.map((p) => encodeURIComponent(p.toLowerCase())).join("-") };
 }
 
-// --- Blizzard responses -> compact result --------------------------------------
+// Blizzard responses -> compact result
 
 function num(v) {
   const n = Number(v);
@@ -75,9 +71,8 @@ function text(v) {
   return "";
 }
 
-// Points per tree, in tab order. The response shape isn't documented for Forever, so this
-// accepts the Classic shape (specialization_groups[].specializations[] with spent_points)
-// and a flat specializations[] list.
+// points per tree, in tab order. the response shape isn't documented for Forever, so this takes the Classic shape
+// (specialization_groups[].specializations[] with spent_points) and a flat specializations[] list
 export function talentPoints(classId, specs) {
   const names = SPECS[classId];
   const points = [0, 0, 0];
@@ -90,7 +85,8 @@ export function talentPoints(classId, specs) {
     const name = text(tree.specialization_name || (tree.specialization && tree.specialization.name) || tree.name).toLowerCase();
     let spent = num(tree.spent_points);
     if (!spent && Array.isArray(tree.talents)) {
-      spent = tree.talents.reduce((sum, t) => sum + num(t && (t.talent_rank || t.rank)), 0);
+      spent = 0;
+      for (const t of tree.talents) spent += num(t && (t.talent_rank || t.rank));
     }
     const idx = names.findIndex((n) => n.toLowerCase() === name || n.toLowerCase().split(" ")[0] === name.split(" ")[0]);
     if (idx >= 0) points[idx] = Math.max(points[idx], spent);
@@ -156,7 +152,7 @@ export function normalize(region, profile, equipment, specs, now) {
   };
 }
 
-// --- Blizzard API ----------------------------------------------------------------
+// Blizzard API
 
 let memoryToken = null; // { token, expires } (ms)
 
@@ -219,7 +215,7 @@ async function lookup(region, who, env, ctx) {
   return normalize(region, profile, equipment, specs, Date.now());
 }
 
-// --- Rate limiting -----------------------------------------------------------------
+// Rate limiting
 
 const hits = new Map(); // ip -> { count, reset }
 
@@ -240,7 +236,7 @@ async function allowed(request, env) {
   return entry.count <= RATE_LIMIT;
 }
 
-// --- HTTP ----------------------------------------------------------------------------
+// HTTP
 
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin");

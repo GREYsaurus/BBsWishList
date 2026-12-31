@@ -14,7 +14,7 @@ local function eq(a, b, what)
     check(a == b, (what or "") .. " (got " .. tostring(a) .. ", expected " .. tostring(b) .. ")")
 end
 
--- Mock game API -----------------------------------------------------------------------
+-- Mock game API
 
 local now = 1796740000
 local printed = {}
@@ -38,7 +38,10 @@ local function newWidget()
         if key == "GetCenter" then return function() return 100, 100 end end
         if key == "GetEffectiveScale" then return function() return 1 end end
         if key == "GetPoint" then return function() return "CENTER", nil, "CENTER", 0, 0 end end
-        if key == "RegisterEvent" then return function(self, event) self.events = self.events or {}; self.events[event] = true end end
+        if key == "RegisterEvent" then return function(self, event)
+            self.events = self.events or {}
+            self.events[event] = true
+        end end
         -- Methods are PascalCase; lower-case keys are plain fields the addon sets itself.
         if type(key) == "string" and key:match("^%u") then return function() end end
         return nil
@@ -200,7 +203,7 @@ C_Traits = {
     end,
 }
 
--- Load the addon in TOC order ---------------------------------------------------------
+-- Load the addon in TOC order
 
 local ns = {}
 local toc = assert(io.open(ADDON_DIR .. "/BBsWishList.toc"))
@@ -229,7 +232,7 @@ eq(BBsWishListDB.settings.sync, "friends", "default sync setting")
 
 local Code, S, UI = ns.Code, ns.Snapshots, ns.UI
 
--- Import codes ------------------------------------------------------------------------
+-- Import codes
 
 -- The example in FORMAT.md, produced by the website's encoder (docs/bbwl.js).
 local EXAMPLE = "BBWL1:VGVzc2EgSG9sdDt1czsxOzQyOzI7NS8zMS81OzE3NjUyMDAwMDA7dzsxOjc3MTksODo5OTk5Ojg0NSwxNjoxMjM0NTowOjE5MDA7MTFiMg"
@@ -279,7 +282,7 @@ for len = 0, 40 do
     eq(Code._b64decode(Code._b64encode(raw)), raw, "base64 round trip, length " .. len)
 end
 
--- /simc text --------------------------------------------------------------------------
+-- /simc text
 
 local simc = [[
 # Tessa - Fury - 2026-12-08
@@ -306,13 +309,17 @@ eq(sc.slots[8].suffix, 845, "simc suffix")
 eq(sc.slots[3], nil, "simc commented line skipped")
 eq(select(2, Code.Read("just some text", now)), "bad-simc", "not simc")
 
--- Snapshots ---------------------------------------------------------------------------
+-- Snapshots
 
 eq(S.CleanName("  tessa   HOLT "), "Tessa Holt", "CleanName")
 local id, suffix, enchant = S.ParseItemLink(equipped[8])
-eq(id, 9999, "link id"); eq(suffix, 845, "link suffix"); eq(enchant, 0, "link enchant")
+eq(id, 9999, "link id")
+eq(suffix, 845, "link suffix")
+eq(enchant, 0, "link enchant")
 id, suffix, enchant = S.ParseItemLink(equipped[17])
-eq(id, 16886, "link with empty fields"); eq(suffix, 0, "empty suffix"); eq(enchant, 0, "empty enchant")
+eq(id, 16886, "link with empty fields")
+eq(suffix, 0, "empty suffix")
+eq(enchant, 0, "empty enchant")
 
 local me = S.CaptureSelf()
 check(me ~= nil, "captures own character")
@@ -340,7 +347,7 @@ eq(S.AgeText({ time = now - 3600 }, now), "gear from 1 hour ago", "age in hours"
 eq(S.AgeText({ time = now - 10 }, now), "gear from just now", "age just now")
 eq(S.SpecText(live), "Fury (0/22/0)", "spec text")
 
--- Window and slash commands -----------------------------------------------------------------
+-- Window and slash commands
 
 local slash = SlashCmdList.BBSWISHLIST
 slash("")
@@ -360,7 +367,7 @@ eq(S.Get("Sabrine Vale"), nil, "delete removes the snapshot")
 eq(BBsWishListDB.settings.shoppingFor, nil, "delete clears the selection")
 fire("GET_ITEM_INFO_RECEIVED", 1, true)
 
--- Minimap button ------------------------------------------------------------------------
+-- Minimap button
 
 local function near(a, b) return math.abs(a - b) < 0.001 end
 local ox, oy = UI.MinimapOffset(0, 80, false)
@@ -401,7 +408,7 @@ check(not mini:IsShown() and BBsWishListDB.settings.minimap.hide == true, "/bbwl
 slash("minimap")
 check(mini:IsShown() and BBsWishListDB.settings.minimap.hide == false, "/bbwl minimap shows it again")
 
--- Scoring rules ------------------------------------------------------------------------
+-- Scoring rules
 
 local Sc, P, Pr, F = ns.Scoring, ns.Pawn, ns.Prices, ns.Finder
 
@@ -429,34 +436,47 @@ local dw = Sc.Context(1, 31, {
 })
 eq(dw.total, 106, "context total")
 local r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_WEAPON", value = 45 })
-eq(r.slot, 17, "one-hander replaces the weaker hand"); near(r.gain, 0.5, "gain vs off hand"); near(r.char, 15 / 106, "whole-character gain")
-eq(Sc.GainText(r), "+50%", "gain text"); eq(Sc.CharText(r), "+14%", "character text")
+eq(r.slot, 17, "one-hander replaces the weaker hand")
+near(r.gain, 0.5, "gain vs off hand")
+near(r.char, 15 / 106, "whole-character gain")
+eq(Sc.GainText(r), "+50%", "gain text")
+eq(Sc.CharText(r), "+14%", "character text")
 eq(Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_WEAPON", value = 30 }), nil, "equal value is not an upgrade")
 eq(Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_WEAPON", value = 30.1 }), nil, "under 0.5% is not an upgrade")
 r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_WEAPONMAINHAND", value = 45 })
-eq(r.slot, 16, "main-hand-only weapon goes in the main hand"); near(r.gain, 0.125, "gain vs main hand")
+eq(r.slot, 16, "main-hand-only weapon goes in the main hand")
+near(r.gain, 0.125, "gain vs main hand")
 r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_2HWEAPON", value = 90 })
-eq(r.slot, 16, "two-hander slot"); check(r.pair, "two-hander replaces the pair"); near(r.gain, 20 / 70, "two-hander vs main hand + off hand")
+eq(r.slot, 16, "two-hander slot")
+check(r.pair, "two-hander replaces the pair")
+near(r.gain, 20 / 70, "two-hander vs main hand + off hand")
 eq(Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_2HWEAPON", value = 60 }), nil, "two-hander weaker than the pair")
 r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_FINGER", value = 9 })
-eq(r.slot, 12, "ring replaces the weaker ring"); near(r.gain, 0.5, "ring gain")
+eq(r.slot, 12, "ring replaces the weaker ring")
+near(r.gain, 0.5, "ring gain")
 eq(Sc.Compare(dw, { id = 4, equipLoc = "INVTYPE_FINGER", value = 10 }), nil, "an item already worn is skipped")
 r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_CHEST", value = 30 })
-eq(r.kind, "empty", "empty slot"); eq(r.gain, nil, "no percentage for an empty slot"); eq(Sc.GainText(r), "empty slot", "empty slot text")
+eq(r.kind, "empty", "empty slot")
+eq(r.gain, nil, "no percentage for an empty slot")
+eq(Sc.GainText(r), "empty slot", "empty slot text")
 r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_HEAD", value = 70 })
-eq(r.kind, "big", "near-useless item"); eq(Sc.GainText(r), "big upgrade", "big upgrade text")
+eq(r.kind, "big", "near-useless item")
+eq(Sc.GainText(r), "big upgrade", "big upgrade text")
 r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_TRINKET", value = 4 })
-eq(r.slot, 13, "first empty trinket slot"); eq(r.kind, "empty", "empty trinket")
+eq(r.slot, 13, "first empty trinket slot")
+eq(r.kind, "empty", "empty trinket")
 eq(Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_TRINKET", value = 0 }), nil, "worthless item")
 r = Sc.Compare(dw, { id = 9, equipLoc = "INVTYPE_SHIELD", value = 33 })
-eq(r.slot, 17, "shield goes in the off hand"); near(r.gain, 0.1, "shield vs off-hand weapon")
+eq(r.slot, 17, "shield goes in the off hand")
+near(r.gain, 0.1, "shield vs off-hand weapon")
 
 -- Two-hand warrior.
 local th = Sc.Context(1, 31, { [16] = { id = 1, value = 80, equipLoc = "INVTYPE_2HWEAPON" } })
 eq(Sc.Compare(th, { id = 9, equipLoc = "INVTYPE_WEAPON", value = 79 }), nil, "one-hander alone can't replace a two-hander")
 eq(Sc.Compare(th, { id = 9, equipLoc = "INVTYPE_SHIELD", value = 500 }), nil, "shield with a two-hander")
 r = Sc.Compare(th, { id = 9, equipLoc = "INVTYPE_2HWEAPON", value = 100 })
-near(r.gain, 0.25, "two-hander vs two-hander"); check(not r.pair, "no pair")
+near(r.gain, 0.25, "two-hander vs two-hander")
+check(not r.pair, "no pair")
 
 -- One-hand + shield, class that can't dual wield (paladin).
 local sh = Sc.Context(2, 31, {
@@ -464,7 +484,8 @@ local sh = Sc.Context(2, 31, {
     [17] = { id = 2, value = 10, equipLoc = "INVTYPE_SHIELD" },
 })
 r = Sc.Compare(sh, { id = 9, equipLoc = "INVTYPE_WEAPON", value = 44 })
-eq(r.slot, 16, "no dual wield: one-hander only in the main hand"); near(r.gain, 0.1, "vs main hand")
+eq(r.slot, 16, "no dual wield: one-hander only in the main hand")
+near(r.gain, 0.1, "vs main hand")
 r = Sc.Compare(sh, { id = 9, equipLoc = "INVTYPE_2HWEAPON", value = 60 })
 near(r.gain, 0.2, "two-hander vs one-hand + shield")
 
@@ -477,11 +498,13 @@ local rows = {
 }
 local v, total = Sc.View(rows, "slot", { level = 31, levelsAhead = 0 })
 eq(#v, 3, "best per slot: one row per slot, items above the level left out")
-eq(v[1].price, 30000, "biggest gain first"); eq(total, 30000 + 100 + 900000, "total cost")
+eq(v[1].price, 30000, "biggest gain first")
+eq(total, 30000 + 100 + 900000, "total cost")
 v = Sc.View(rows, "slot", { level = 31, levelsAhead = 5 })
 eq(#v, 3, "levels ahead keeps one row per slot")
 v = Sc.View(rows, "value", { level = 31, levelsAhead = 5 })
-eq(#v, 4, "best value lists everything"); eq(v[1].price, 100, "cheapest per 1% first")
+eq(#v, 4, "best value lists everything")
+eq(v[1].price, 100, "cheapest per 1% first")
 v = Sc.View(rows, "value", { level = 31, levelsAhead = 5, maxPrice = 10000 })
 eq(#v, 2, "max price filter")
 v = Sc.View(rows, "value", { level = 31, levelsAhead = 5, minGain = 0.2 })
@@ -496,18 +519,22 @@ local vrows = {
 }
 v, total = Sc.View(vrows, "slotvalue", { level = 31 })
 eq(#v, 3, "best value per slot: one row per slot")
-eq(v[1].price, 100, "best value per slot: cheapest per 1% first"); eq(v[2].price, 600, "best value per slot: value beats size")
-eq(v[3].price, 900000, "best value per slot: only choice for a slot is kept"); eq(total, 900700, "best value per slot: total cost")
+eq(v[1].price, 100, "best value per slot: cheapest per 1% first")
+eq(v[2].price, 600, "best value per slot: value beats size")
+eq(v[3].price, 900000, "best value per slot: only choice for a slot is kept")
+eq(total, 900700, "best value per slot: total cost")
 v = Sc.View(vrows, "slot", { level = 31 })
 eq(v[1].price, 30000, "best per slot still picks the biggest")
 v, total = Sc.View(vrows, "slotvalue", { level = 31, budget = 1000 })
-eq(#v, 2, "best value per slot with a budget"); eq(total, 700, "best value per slot budget total")
+eq(#v, 2, "best value per slot with a budget")
+eq(total, 700, "best value per slot budget total")
 v = Sc.View(vrows, "slotvalue", { level = 31, maxPrice = 500 })
 eq(#v, 1, "best value per slot with a max price")
 v, total = Sc.View(rows, "slot", { level = 31, levelsAhead = 5, budget = 31000 })
-eq(#v, 2, "budget picks what fits"); eq(total, 30100, "budget total")
+eq(#v, 2, "budget picks what fits")
+eq(total, 30100, "budget total")
 
--- Pawn adapter ---------------------------------------------------------------------------
+-- Pawn adapter
 
 check(P.Ready(), "Pawn ready")
 eq(P.Suggest(1, 2), '"Classic":WARRIOR2', "Fury warrior scale suggested")
@@ -517,7 +544,7 @@ eq(#P.Scales(), 4, "all scales listed")
 eq(P.Value("item:100", '"Classic":WARRIOR2'), 45, "unenchanted value is used")
 eq(P.Value("item:424242", '"Classic":WARRIOR2'), nil, "unreadable item gives nil")
 
--- Prices -----------------------------------------------------------------------------------
+-- Prices
 
 check(Pr.Available(), "Auctionator data available")
 local seenItems, bear = 0, nil
@@ -526,25 +553,36 @@ Pr.Each(function(id, suffix, price, age)
     if id == 107 then bear = { suffix = suffix, price = price, age = age } end
 end)
 eq(seenItems, 12, "every priced item visited; unknown suffix and pets skipped")
-eq(bear.suffix, 12722, "suffix index mapped to its bonus ID"); eq(bear.age, 0, "seen today")
+eq(bear.suffix, 12722, "suffix index mapped to its bonus ID")
+eq(bear.age, 0, "seen today")
 eq(Pr.ParseMoney("5g 20s 10c"), 52010, "money: gold silver copper")
-eq(Pr.ParseMoney("50s"), 5000, "money: silver only"); eq(Pr.ParseMoney("75c"), 75, "money: copper only")
-eq(Pr.ParseMoney("1G50S"), 15000, "money: no spaces, capitals"); eq(Pr.ParseMoney(" 2 "), 20000, "money: bare number is gold")
-eq(Pr.ParseMoney("1.5"), 15000, "money: decimal gold"); eq(Pr.ParseMoney("1.5g"), 15000, "money: decimal with unit")
-eq(Pr.ParseMoney("120s"), 12000, "money: more than 99 silver"); eq(Pr.ParseMoney(""), 0, "money: empty is no limit")
-eq(Pr.ParseMoney("abc"), nil, "money: words rejected"); eq(Pr.ParseMoney("5g x"), nil, "money: leftovers rejected")
-eq(Pr.ParseMoney("5 20"), nil, "money: two bare numbers rejected"); eq(Pr.ParseMoney("-3"), nil, "money: negative rejected")
-eq(Pr.MoneyExact(52010), "5g 20s 10c", "exact money"); eq(Pr.MoneyExact(5000), "50s", "exact silver")
-eq(Pr.MoneyExact(75), "75c", "exact copper"); eq(Pr.MoneyExact(0), "", "exact zero is blank")
+eq(Pr.ParseMoney("50s"), 5000, "money: silver only")
+eq(Pr.ParseMoney("75c"), 75, "money: copper only")
+eq(Pr.ParseMoney("1G50S"), 15000, "money: no spaces, capitals")
+eq(Pr.ParseMoney(" 2 "), 20000, "money: bare number is gold")
+eq(Pr.ParseMoney("1.5"), 15000, "money: decimal gold")
+eq(Pr.ParseMoney("1.5g"), 15000, "money: decimal with unit")
+eq(Pr.ParseMoney("120s"), 12000, "money: more than 99 silver")
+eq(Pr.ParseMoney(""), 0, "money: empty is no limit")
+eq(Pr.ParseMoney("abc"), nil, "money: words rejected")
+eq(Pr.ParseMoney("5g x"), nil, "money: leftovers rejected")
+eq(Pr.ParseMoney("5 20"), nil, "money: two bare numbers rejected")
+eq(Pr.ParseMoney("-3"), nil, "money: negative rejected")
+eq(Pr.MoneyExact(52010), "5g 20s 10c", "exact money")
+eq(Pr.MoneyExact(5000), "50s", "exact silver")
+eq(Pr.MoneyExact(75), "75c", "exact copper")
+eq(Pr.MoneyExact(0), "", "exact zero is blank")
 for _, copper in ipairs({ 1, 99, 100, 12345, 990000, 10001 }) do
     eq(Pr.ParseMoney(Pr.MoneyExact(copper)), copper, "money round trip " .. copper)
 end
-eq(Pr.Money(123456), "12g 34s", "money"); eq(Pr.Money(50000), "5g", "gold only"); eq(Pr.Money(85), "85c", "copper")
+eq(Pr.Money(123456), "12g 34s", "money")
+eq(Pr.Money(50000), "5g", "gold only")
+eq(Pr.Money(85), "85c", "copper")
 eq(S.Link({ id = 107, suffix = 12722 }), "item:107::::::::::::1:12722", "bonus-ID suffix link")
 eq(S.Link({ id = 107, suffix = 845 }), "item:107:0:0:0:0:0:845", "classic suffix link")
 eq(select(2, S.ParseItemLink("|Hitem:107::::::::31:::1:1:12722|h[x]|h")), 12722, "suffix read from a bonus-ID link")
 
--- Finder: Tessa Holt, dual-wield Fury warrior -------------------------------------------------
+-- Finder: Tessa Holt, dual-wield Fury warrior
 
 S.Save(live, true)
 local events = 0
@@ -592,8 +630,11 @@ uncached[110] = 0
 
 -- Only the latest scan counts. Auctionator stamps items with the day they were seen.
 local scanDay, scanAge = Pr.ScanDay()
-eq(scanDay, tonumber(TODAY), "latest scan day"); eq(scanAge, 0, "latest scan is today")
-eq(Pr.AgeText(0), "today", "age today"); eq(Pr.AgeText(1), "yesterday", "age yesterday"); eq(Pr.AgeText(4), "4 days ago", "age in days")
+eq(scanDay, tonumber(TODAY), "latest scan day")
+eq(scanAge, 0, "latest scan is today")
+eq(Pr.AgeText(0), "today", "age today")
+eq(Pr.AgeText(1), "yesterday", "age yesterday")
+eq(Pr.AgeText(4), "4 days ago", "age in days")
 -- The last full scan was 9 days ago; today only one item was looked up. The scan is still the old one,
 -- and both it and the item seen since are listed.
 local realDb = Auctionator.Database.db
@@ -604,7 +645,8 @@ end
 oldScan["100"].h = { [OLD] = 60000, [TODAY] = 50000 }
 Auctionator.Database.db = oldScan
 scanDay, scanAge = Pr.ScanDay()
-eq(scanDay, tonumber(OLD), "a single lookup today is not taken for a scan"); eq(scanAge, 9, "scan age in days")
+eq(scanDay, tonumber(OLD), "a single lookup today is not taken for a scan")
+eq(scanAge, 9, "scan age in days")
 F.Start("Tessa Holt")
 found = {}
 for _, row in ipairs(F.Rows()) do found[row.id] = row end
@@ -658,7 +700,7 @@ ns.Fire("FINDER_CHANGED")
 BBsWishListDB.settings.sort = "slot"
 ns.Fire("SNAPSHOT_CHANGED")
 
--- Inspect ----------------------------------------------------------------------------------
+-- Inspect
 
 local I = ns.Inspect
 local target            -- the mock target: { name, surname, guid, class, level, links, ids, canInspect }
@@ -667,12 +709,29 @@ local ownName, ownClass, ownLevel, ownLink = UnitName, UnitClass, UnitLevel, Get
 function UnitExists(unit) return unit == "player" or (unit == "target" and target ~= nil) end
 function UnitIsPlayer(unit) return unit == "player" or (target ~= nil and not target.npc) end
 function UnitIsUnit(a, b) return a == b or (target ~= nil and target.isMe == true) end
-function UnitGUID(unit) if unit == "target" then return target and target.guid end return "Player-me" end
-function UnitName(unit) if unit == "target" then return target.name, target.surname end return ownName(unit) end
-function UnitClass(unit) if unit == "target" then return "x", "X", target.class end return ownClass(unit) end
-function UnitLevel(unit) if unit == "target" then return target.level end return ownLevel(unit) end
-function GetInventoryItemLink(unit, slot) if unit == "target" then return target.links[slot] end return ownLink(unit, slot) end
-function GetInventoryItemID(unit, slot) if unit == "target" then return target.ids[slot] end end
+function UnitGUID(unit)
+    if unit == "target" then return target and target.guid end
+    return "Player-me"
+end
+function UnitName(unit)
+    if unit == "target" then return target.name, target.surname end
+    return ownName(unit)
+end
+function UnitClass(unit)
+    if unit == "target" then return "x", "X", target.class end
+    return ownClass(unit)
+end
+function UnitLevel(unit)
+    if unit == "target" then return target.level end
+    return ownLevel(unit)
+end
+function GetInventoryItemLink(unit, slot)
+    if unit == "target" then return target.links[slot] end
+    return ownLink(unit, slot)
+end
+function GetInventoryItemID(unit, slot)
+    if unit == "target" then return target.ids[slot] end
+end
 function CanInspect() return target.canInspect ~= false end
 function NotifyInspect() notified = notified + 1 end
 function ClearInspectPlayer() cleared = cleared + 1 end
@@ -716,7 +775,8 @@ end
 local cbOk, cbKey
 ok, msg = I.Start("target", function(a, b) cbOk, cbKey = a, b end)
 check(ok and msg == "Inspecting Dorna Kell…", "inspect request sent: " .. tostring(msg))
-eq(notified, 1, "NotifyInspect called once"); check(I.Busy(), "inspect is busy")
+eq(notified, 1, "NotifyInspect called once")
+check(I.Busy(), "inspect is busy")
 ok, msg = I.Start("target")
 check(not ok and msg:find("Still inspecting", 1, true), "a second inspect waits for the first")
 fire("INSPECT_READY", "Player-999")
@@ -725,9 +785,13 @@ fire("INSPECT_READY", "Player-2")
 check(not I.Busy() and cbOk == true and cbKey == "Dorna Kell", "inspect finished")
 local dorna = S.Get("dorna kell")
 check(dorna ~= nil, "inspected character saved")
-eq(dorna.source, "i", "source is inspect"); eq(dorna.class, 3, "inspected class"); eq(dorna.level, 24, "inspected level")
-eq(dorna.spec, 2, "inspected spec from talents"); eq(dorna.talents, "0/15/0", "inspected talent points")
-eq(dorna.slots[16].id, 100, "inspected main hand"); eq(dorna.slots[16].enchant, 1900, "inspected enchant")
+eq(dorna.source, "i", "source is inspect")
+eq(dorna.class, 3, "inspected class")
+eq(dorna.level, 24, "inspected level")
+eq(dorna.spec, 2, "inspected spec from talents")
+eq(dorna.talents, "0/15/0", "inspected talent points")
+eq(dorna.slots[16].id, 100, "inspected main hand")
+eq(dorna.slots[16].enchant, 1900, "inspected enchant")
 eq(dorna.slots[1].id, 104, "inspected head")
 check(cleared >= 1, "inspect data released")
 runTimers()

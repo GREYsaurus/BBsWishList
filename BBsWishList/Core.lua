@@ -12,7 +12,7 @@ function ns.Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. tostring(msg))
 end
 
--- Events ---------------------------------------------------------------------
+-- Events
 
 local frame = CreateFrame("Frame")
 ns.eventFrame = frame
@@ -53,7 +53,7 @@ function ns.Fire(what, ...)
     end
 end
 
--- Saved variables ------------------------------------------------------------
+-- Saved variables
 
 ns.SCHEMA = 1
 
@@ -93,7 +93,7 @@ ns.On("ADDON_LOADED", function(_, name)
     ns.db.schema = ns.SCHEMA
 end)
 
--- Slash command --------------------------------------------------------------
+-- Slash command
 
 SLASH_BBSWISHLIST1 = "/bbwl"
 SLASH_BBSWISHLIST2 = "/wishlist"

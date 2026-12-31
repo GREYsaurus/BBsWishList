@@ -1,12 +1,9 @@
--- BB's Wish List: auction prices from Auctionator's scans. This addon never touches the
--- auction house itself; it reads what Auctionator last saw.
---
--- Auctionator's public API answers "what does item X cost" but can't list the items it has
--- seen, so the list is read from its in-memory price table (Auctionator.Database.db):
+-- auction prices from Auctionator's scans, this addon never touches the auction house itself
+-- hacky: Auctionator's public API can price an item but can't list what it has seen, so I read its price table in memory
+-- (Auctionator.Database.db):
 --   db[key] = { m = last lowest buyout (copper), h = { [day] = price }, ... }
 --   key = "<itemID>", or "gr:<itemID>:<suffix index>" for random-suffix gear on Forever
--- This is not an official interface. If it changes, Available() turns false and the window
--- says so.
+-- if that ever changes, Available() turns false and the window says so
 local _, ns = ...
 
 local Pr = {}
@@ -57,11 +54,10 @@ local function newestDay(data)
     return newest
 end
 
--- The day of the most recent scan. Auctionator only records the day an item was seen, not the
--- scan, so "the latest scan" means everything seen on that day or after it. A day counts as a
--- scan when it saw at least a tenth of the items of the busiest day; searching for a few items
--- in Auctionator also stamps them with today, and that must not hide the real scan.
--- Returns day, ageDays; nil when no item has a day.
+-- the day of the most recent scan: day, ageDays, or nil when no item has a day
+-- Auctionator only stores the day an item was seen, not the scan. searching for a few items also stamps them with today,
+-- which must not hide the real scan. so a day only counts as a scan when it saw a tenth of the busiest day's items
+-- the tenth is a guess that works
 Pr.SCAN_SHARE = 0.1
 function Pr.ScanDay()
     local db = database()
