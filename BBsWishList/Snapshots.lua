@@ -225,7 +225,7 @@ function S.ExportSelf()
     return Code.Encode(snapshot), snapshot
 end
 
--- Keep your own snapshot current: at login and (debounced) when your gear changes.
+-- Keep your own snapshot current: at login and (debounced) when your gear or level changes.
 local pending = false
 local function refreshSoon()
     if pending then return end
@@ -238,3 +238,4 @@ end
 
 ns.On("PLAYER_ENTERING_WORLD", refreshSoon)
 ns.On("PLAYER_EQUIPMENT_CHANGED", refreshSoon)
+ns.On("PLAYER_LEVEL_UP", refreshSoon)

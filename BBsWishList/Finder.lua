@@ -238,6 +238,11 @@ function F.ClearValues()
     values = {}
 end
 
+-- Pawn calls this after every change to a scale
+ns.On("PLAYER_LOGIN", function()
+    if PawnResetTooltips then hooksecurefunc("PawnResetTooltips", F.ClearValues) end
+end)
+
 -- Source: the auction house, from Auctionator's most recent scan only, so the list is what was
 -- for sale then and not everything Auctionator has ever priced.
 F.RegisterSource({

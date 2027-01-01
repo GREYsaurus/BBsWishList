@@ -142,6 +142,14 @@ PawnCommon = { Scales = {
 } }
 local pawnCalls = 0
 function PawnIsReady() return true end
+function PawnResetTooltips() end
+function hooksecurefunc(name, fn)
+    local old = _G[name]
+    _G[name] = function(...)
+        old(...)
+        fn(...)
+    end
+end
 function PawnGetAllScalesEx()
     return {
         { Name = "My tank", LocalizedName = "My tank", IsProvider = false },
@@ -679,6 +687,18 @@ S.Entry("Tessa Holt").scale = "My tank"
 F.Start("Tessa Holt")
 eq(F.Scale(), "My tank", "the character's chosen scale is used")
 check(pawnCalls > callsBefore, "a new scale is valued separately")
+-- changed weights in Pawn count right away
+callsBefore = pawnCalls
+F.Start("Tessa Holt")
+eq(pawnCalls, callsBefore, "values are remembered")
+PawnResetTooltips()
+F.Start("Tessa Holt")
+check(pawnCalls > callsBefore, "worked out again after the weights changed")
+-- a level-up reads my own gear again
+local saves = 0
+ns.Listen("SNAPSHOT_CHANGED", function() saves = saves + 1 end)
+fire("PLAYER_LEVEL_UP", 32)
+check(saves > 0, "own gear read again after a level-up")
 
 F.Start("Nobody Saved")
 eq(F.Status().text, "No gear saved for this character yet.", "unknown character")
